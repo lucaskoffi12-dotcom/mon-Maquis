@@ -1,0 +1,7 @@
+﻿node_modules/
+backend/node_modules/
+maquis-app/node_modules/
+maquis-app/dist/
+.DS_Store
+Thumbs.db
+*.log
