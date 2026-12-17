@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: maquis-app
+    runtime: node
+    plan: free
+    buildCommand: cd maquis-app && npm install --include=dev && npm run build && cd ../backend && npm install
+    startCommand: cd backend && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false

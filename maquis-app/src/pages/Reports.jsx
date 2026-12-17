@@ -1,9 +1,9 @@
 import React from 'react';
-import { BarChart3, TrendingUp, TrendingDown, Calendar } from 'lucide-react';
+import { BarChart3, TrendingUp, TrendingDown, Calendar, RotateCcw } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 
 export default function Reports() {
-  const { orders } = useAppContext();
+  const { orders, resetOrders } = useAppContext();
 
   // Basic calculation for prototype
   const totalRevenue = orders.filter(o => o.status !== 'Annulé').reduce((acc, curr) => acc + curr.total, 0);
@@ -16,10 +16,24 @@ export default function Reports() {
           <h2 style={{ fontSize: '1.75rem', fontWeight: 'bold' }}>Rapports & Statistiques</h2>
           <p style={{ color: 'var(--text-secondary)' }}>Analyse des performances du Maquis</p>
         </div>
-        <button className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Calendar size={18} />
-          Filtrer par date
-        </button>
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <button 
+            onClick={() => {
+              if (window.confirm("Voulez-vous remettre le chiffre d'affaires et les commandes à zéro ?")) {
+                resetOrders();
+              }
+            }}
+            className="btn" 
+            style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(239, 68, 68, 0.15)', color: 'var(--danger)', border: '1px solid rgba(239, 68, 68, 0.3)' }}
+          >
+            <RotateCcw size={18} />
+            Remettre à zéro
+          </button>
+          <button className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Calendar size={18} />
+            Filtrer par date
+          </button>
+        </div>
       </header>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>

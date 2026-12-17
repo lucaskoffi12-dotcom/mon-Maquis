@@ -1,27 +1,61 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, UtensilsCrossed, Beer, Salad, X } from 'lucide-react';
+import { Plus, Trash2, Edit, Check, Beer, Sparkles, GlassWater, Wine, X } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 
-const CATEGORIES = ['Plats', 'Boissons', 'Accompagnements'];
+const CATEGORIES = ['Bières', 'Sucreries & Softs', 'Eaux & Jus', 'Vins & Liqueurs'];
 
 const categoryIcon = (cat) => {
-  if (cat === 'Boissons') return <Beer size={16} />;
-  if (cat === 'Accompagnements') return <Salad size={16} />;
-  return <UtensilsCrossed size={16} />;
+  if (cat === 'Bières') return <Beer size={16} />;
+  if (cat === 'Sucreries & Softs') return <Sparkles size={16} />;
+  if (cat === 'Eaux & Jus') return <GlassWater size={16} />;
+  return <Wine size={16} />;
 };
 
 const categoryColor = (cat) => {
-  if (cat === 'Boissons') return { bg: 'rgba(59,130,246,0.12)', color: '#3b82f6' };
-  if (cat === 'Accompagnements') return { bg: 'rgba(16,185,129,0.12)', color: '#10b981' };
-  return { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' };
+  if (cat === 'Bières') return { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' };
+  if (cat === 'Sucreries & Softs') return { bg: 'rgba(239,68,68,0.12)', color: '#ef4444' };
+  if (cat === 'Eaux & Jus') return { bg: 'rgba(59,130,246,0.12)', color: '#3b82f6' };
+  return { bg: 'rgba(168,85,247,0.12)', color: '#a855f7' };
 };
 
 export default function Menu() {
-  const { menuItems, addMenuItem, deleteMenuItem } = useAppContext();
+  const { menuItems, addMenuItem, deleteMenuItem, updateMenuItem } = useAppContext();
   const [showModal, setShowModal] = useState(false);
   const [filter, setFilter] = useState('Tous');
-  const [form, setForm] = useState({ name: '', price: '', category: 'Plats' });
+  const [form, setForm] = useState({ name: '', price: '', category: 'Bières' });
   const [error, setError] = useState('');
+  // State for inline manual price editing
+  const [editingId, setEditingId] = useState(null);
+  const [editPrice, setEditPrice] = useState('');
+  const [editError, setEditError] = useState('');
+  const [savedNotice, setSavedNotice] = useState('');
+
+  const startInlineEdit = (item) => {
+    setEditingId(item.id);
+    setEditPrice(String(item.price));
+    setEditError('');
+  };
+
+  const cancelInlineEdit = () => {
+    setEditingId(null);
+    setEditPrice('');
+    setEditError('');
+  };
+
+  const saveInlineEdit = async (item) => {
+    const cleaned = String(editPrice).replace(/\s+/g, '');
+    const priceNum = Number(cleaned);
+    if (!cleaned || isNaN(priceNum) || priceNum <= 0) {
+      setEditError('Entrez un prix valide (> 0)');
+      return;
+    }
+    await updateMenuItem(item.id, { price: priceNum });
+    setEditingId(null);
+    setEditPrice('');
+    setEditError('');
+    setSavedNotice(`Prix de "${item.name}" mis à jour : ${priceNum.toLocaleString('fr-FR')} FCFA`);
+    setTimeout(() => setSavedNotice(''), 3500);
+  };
 
   const filtered = filter === 'Tous' ? menuItems : menuItems.filter(m => m.category === filter);
 
@@ -36,7 +70,7 @@ export default function Menu() {
       return;
     }
     addMenuItem({ name: form.name.trim(), price: Number(form.price), category: form.category });
-    setForm({ name: '', price: '', category: 'Plats' });
+    setForm({ name: '', price: '', category: 'Bières' });
     setError('');
     setShowModal(false);
   };
@@ -47,8 +81,8 @@ export default function Menu() {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h2 style={{ fontSize: '1.75rem', fontWeight: 'bold' }}>Gestion du Menu</h2>
-          <p style={{ color: 'var(--text-secondary)' }}>{menuItems.length} articles au total</p>
+          <h2 style={{ fontSize: '1.75rem', fontWeight: 'bold' }}>Carte des Boissons & Bar</h2>
+          <p style={{ color: 'var(--text-secondary)' }}>{menuItems.length} boissons enregistrées</p>
         </div>
         <button
           className="btn-primary"
@@ -56,9 +90,27 @@ export default function Menu() {
           style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem' }}
         >
           <Plus size={20} />
-          Ajouter un article
+          Ajouter une boisson
         </button>
       </div>
+
+      {/* Confirmation banner */}
+      {savedNotice && (
+        <div
+          style={{
+            marginBottom: '1.25rem',
+            padding: '0.8rem 1rem',
+            borderRadius: '0.65rem',
+            background: 'rgba(16, 185, 129, 0.16)',
+            border: '1px solid rgba(16, 185, 129, 0.4)',
+            color: '#34d399',
+            fontWeight: 600,
+            fontSize: '0.9rem',
+          }}
+        >
+          ✓ {savedNotice}
+        </div>
+      )}
 
       {/* Filtres */}
       <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
@@ -69,8 +121,8 @@ export default function Menu() {
             style={{
               padding: '0.5rem 1.25rem',
               borderRadius: '2rem',
-              border: filter === cat ? '2px solid var(--primary-color)' : '2px solid transparent',
-              background: filter === cat ? 'var(--primary-color)' : 'var(--bg-surface-hover)',
+              border: filter === cat ? '2px solid var(--primary)' : '2px solid transparent',
+              background: filter === cat ? 'var(--primary)' : 'var(--bg-surface-hover)',
               color: filter === cat ? '#fff' : 'var(--text-main)',
               cursor: 'pointer',
               fontWeight: 'bold',
@@ -104,27 +156,147 @@ export default function Menu() {
                 Aucun article — cliquez sur <strong>Ajouter</strong> pour en créer un.
               </p>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '0.75rem' }}>
-                {items.map(item => (
-                  <div
-                    key={item.id}
-                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.9rem 1rem', borderRadius: '0.75rem', background: 'var(--bg-surface-hover)' }}
-                  >
-                    <div>
-                      <p style={{ fontWeight: 600, marginBottom: '0.2rem' }}>{item.name}</p>
-                      <p style={{ color: col.color, fontWeight: 700, fontSize: '0.95rem' }}>
-                        {item.price.toLocaleString()} FCFA
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => deleteMenuItem(item.id)}
-                      style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444', border: 'none', borderRadius: '0.5rem', padding: '0.4rem', cursor: 'pointer', display: 'flex' }}
-                      title="Supprimer"
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: '0.75rem' }}>
+                {items.map(item => {
+                  const isEditing = editingId === item.id;
+                  return (
+                    <div
+                      key={item.id}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.6rem',
+                        padding: '0.9rem 1rem',
+                        borderRadius: '0.75rem',
+                        background: 'var(--bg-surface-hover)',
+                        border: isEditing ? '1px solid var(--primary)' : '1px solid transparent',
+                      }}
                     >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                ))}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <p style={{ fontWeight: 600, marginBottom: '0.25rem' }}>{item.name}</p>
+                          {!isEditing && (
+                            <p
+                              onClick={() => startInlineEdit(item)}
+                              title="Cliquer pour saisir un nouveau prix"
+                              style={{ color: col.color, fontWeight: 700, fontSize: '0.98rem', cursor: 'pointer', display: 'inline-block' }}
+                            >
+                              {item.price.toLocaleString('fr-FR')} FCFA
+                            </p>
+                          )}
+                        </div>
+                        {!isEditing && (
+                          <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
+                            <button
+                              onClick={() => startInlineEdit(item)}
+                              style={{
+                                background: 'rgba(59,130,246,0.16)',
+                                color: '#60a5fa',
+                                border: '1px solid rgba(59,130,246,0.35)',
+                                borderRadius: '0.5rem',
+                                padding: '0.4rem 0.65rem',
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.35rem',
+                                fontSize: '0.8rem',
+                              }}
+                              title="Modifier le prix manuellement"
+                            >
+                              <Edit size={14} />
+                              Modifier
+                            </button>
+                            <button
+                              onClick={() => deleteMenuItem(item.id)}
+                              style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444', border: 'none', borderRadius: '0.5rem', padding: '0.4rem', cursor: 'pointer', display: 'flex' }}
+                              title="Supprimer"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {isEditing && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={editPrice}
+                              onChange={e => {
+                                const val = e.target.value.replace(/[^\d]/g, '');
+                                setEditPrice(val);
+                                if (editError) setEditError('');
+                              }}
+                              onFocus={e => e.target.select()}
+                              onKeyDown={e => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  saveInlineEdit(item);
+                                } else if (e.key === 'Escape') {
+                                  cancelInlineEdit();
+                                }
+                              }}
+                              placeholder="Prix en FCFA"
+                              autoFocus
+                              style={{
+                                flex: 1,
+                                minWidth: 0,
+                                padding: '0.45rem 0.65rem',
+                                borderRadius: '0.5rem',
+                                border: '1px solid var(--primary)',
+                                background: 'rgba(15, 23, 42, 0.8)',
+                                color: '#fff',
+                                fontWeight: 700,
+                                fontSize: '0.95rem',
+                              }}
+                            />
+                            <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem', fontWeight: 600 }}>FCFA</span>
+                            <button
+                              type="button"
+                              onClick={() => saveInlineEdit(item)}
+                              style={{
+                                background: '#10b981',
+                                color: '#fff',
+                                borderRadius: '0.5rem',
+                                padding: '0.45rem 0.65rem',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.25rem',
+                                fontSize: '0.8rem',
+                              }}
+                              title="Valider le prix"
+                            >
+                              <Check size={15} />
+                              Valider
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelInlineEdit}
+                              style={{
+                                background: 'rgba(255,255,255,0.08)',
+                                color: 'var(--text-muted)',
+                                borderRadius: '0.5rem',
+                                padding: '0.45rem',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                              }}
+                              title="Annuler"
+                            >
+                              <X size={15} />
+                            </button>
+                          </div>
+                          {editError && (
+                            <span style={{ color: '#f87171', fontSize: '0.78rem', fontWeight: 600 }}>
+                              {editError}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -140,7 +312,7 @@ export default function Menu() {
           <div className="glass-panel animate-fade-in" style={{ padding: '2rem', width: '100%', maxWidth: '440px' }}>
             {/* Titre modal */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-              <h3 style={{ fontSize: '1.3rem', fontWeight: 'bold' }}>Nouvel article</h3>
+              <h3 style={{ fontSize: '1.3rem', fontWeight: 'bold' }}>Nouvelle boisson</h3>
               <button onClick={() => setShowModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}>
                 <X size={24} />
               </button>
@@ -182,12 +354,12 @@ export default function Menu() {
 
               {/* Nom */}
               <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Nom de l'article</label>
+                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Nom de la boisson</label>
                 <input
                   type="text"
                   value={form.name}
                   onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                  placeholder="Ex: Poisson Braisé, Heineken 50cl..."
+                  placeholder="Ex: Guinness 33cl, Vin Rouge, Bissap..."
                   style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', background: 'var(--bg-surface-hover)', color: 'var(--text-main)', boxSizing: 'border-box' }}
                   autoFocus
                 />

@@ -7,6 +7,7 @@ import Inventory from './pages/Inventory';
 import Login from './pages/Login';
 import Reports from './pages/Reports';
 import Menu from './pages/Menu';
+import UsersPage from './pages/Users';
 import { AppProvider } from './context/AppContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import './App.css';
@@ -32,6 +33,7 @@ function App() {
               <Route path="inventory" element={<ProtectedRoute allowedRoles={['admin']}><Inventory /></ProtectedRoute>} />
               <Route path="menu" element={<ProtectedRoute allowedRoles={['admin']}><Menu /></ProtectedRoute>} />
               <Route path="reports" element={<ProtectedRoute allowedRoles={['admin']}><Reports /></ProtectedRoute>} />
+              <Route path="users" element={<ProtectedRoute allowedRoles={['admin']}><UsersPage /></ProtectedRoute>} />
             </Route>
           </Routes>
         </BrowserRouter>

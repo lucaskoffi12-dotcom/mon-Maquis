@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { Plus, Minus } from 'lucide-react';
+import { Plus, Minus, Printer } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
+import ReceiptModal from '../components/ReceiptModal';
 
 export default function POS() {
   const { menuItems, createOrder } = useAppContext();
   const [ticket, setTicket] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('Tous');
+  const [selectedTable, setSelectedTable] = useState('Comptoir');
+  const [receiptOrder, setReceiptOrder] = useState(null);
   const navigate = useNavigate();
 
   const addToTicket = (item) => {
@@ -30,11 +33,16 @@ export default function POS() {
 
   const total = ticket.reduce((sum, item) => sum + (item.price * item.qty), 0);
 
-  const handleValidate = () => {
+  const handleValidate = (showReceiptModal = false, autoPrint = false) => {
     if (ticket.length > 0) {
-      createOrder(ticket, total);
+      const newOrder = createOrder(ticket, total, selectedTable);
       setTicket([]); // Clear ticket
-      navigate('/orders'); // Redirect to orders to see it
+      if (showReceiptModal) {
+        setReceiptOrder(newOrder);
+        if (autoPrint) {
+          setTimeout(() => window.print(), 300);
+        }
+      }
     }
   };
 
@@ -46,8 +54,8 @@ export default function POS() {
     <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1.5rem', height: 'calc(100vh - 120px)' }}>
       {/* Menu Area */}
       <div className="glass-panel" style={{ padding: '1.5rem', overflowY: 'auto' }}>
-        <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem' }}>
-          {['Tous', 'Plats', 'Accompagnements', 'Boissons'].map(cat => (
+        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
+          {['Tous', ...Array.from(new Set(menuItems.map(m => m.category)))].map(cat => (
             <button 
               key={cat} 
               onClick={() => setSelectedCategory(cat)}
@@ -76,11 +84,27 @@ export default function POS() {
 
       {/* Ticket Area */}
       <div className="glass-panel" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column' }}>
-        <h3 style={{ marginBottom: '1rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.5rem' }}>Ticket en cours</h3>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.75rem' }}>
+          <h3 style={{ margin: 0 }}>Ticket en cours</h3>
+          <select
+            value={selectedTable}
+            onChange={(e) => setSelectedTable(e.target.value)}
+            style={{ padding: '0.35rem 0.6rem', borderRadius: '0.4rem', background: 'var(--bg-surface-hover)', color: '#fff', border: '1px solid var(--border-light)', fontSize: '0.85rem' }}
+          >
+            <option value="Comptoir">Comptoir</option>
+            <option value="Table 1">Table 1</option>
+            <option value="Table 2">Table 2</option>
+            <option value="Table 3">Table 3</option>
+            <option value="Table 4">Table 4</option>
+            <option value="Table 5">Table 5</option>
+            <option value="Salon VIP">Salon VIP</option>
+            <option value="À emporter">À emporter</option>
+          </select>
+        </div>
         
         <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {ticket.length === 0 ? (
-            <div style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '2rem' }}>Aucun article</div>
+            <div style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '2rem' }}>Aucun article sélectionné</div>
           ) : (
             ticket.map(item => (
               <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -101,18 +125,63 @@ export default function POS() {
         <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--border-light)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.25rem', fontWeight: 'bold', marginBottom: '1rem' }}>
             <span>Total:</span>
-            <span>{total} FCFA</span>
+            <span style={{ color: 'var(--primary)' }}>{total.toLocaleString()} FCFA</span>
           </div>
-          <button 
-            className="btn btn-primary" 
-            style={{ width: '100%', padding: '1rem', fontSize: '1.1rem' }} 
-            disabled={ticket.length === 0}
-            onClick={handleValidate}
-          >
-            Valider la commande
-          </button>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <button 
+              className="btn" 
+              style={{ 
+                padding: '0.85rem 0.5rem', 
+                fontSize: '0.95rem', 
+                background: 'rgba(239, 68, 68, 0.15)', 
+                color: '#f87171',
+                border: '1px solid rgba(239, 68, 68, 0.3)',
+                display: 'flex', 
+                flexDirection: 'column',
+                alignItems: 'center', 
+                justifyContent: 'center', 
+                gap: '0.35rem', 
+                fontWeight: 600,
+                borderRadius: 'var(--radius-md)',
+                cursor: ticket.length === 0 ? 'not-allowed' : 'pointer'
+              }} 
+              disabled={ticket.length === 0}
+              onClick={() => handleValidate(false, false)}
+            >
+              <span style={{ fontSize: '1.25rem' }}>⚡</span>
+              <span>Sans reçu</span>
+            </button>
+            <button 
+              className="btn btn-primary" 
+              style={{ 
+                padding: '0.85rem 0.5rem', 
+                fontSize: '0.95rem', 
+                background: '#10b981', 
+                color: '#fff',
+                border: 'none',
+                display: 'flex', 
+                flexDirection: 'column',
+                alignItems: 'center', 
+                justifyContent: 'center', 
+                gap: '0.35rem', 
+                fontWeight: 600,
+                borderRadius: 'var(--radius-md)',
+                cursor: ticket.length === 0 ? 'not-allowed' : 'pointer'
+              }} 
+              disabled={ticket.length === 0}
+              onClick={() => handleValidate(true, true)}
+            >
+              <Printer size={20} />
+              <span>Avec reçu</span>
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Reçu Imprimable Modal */}
+      {receiptOrder && (
+        <ReceiptModal order={receiptOrder} onClose={() => setReceiptOrder(null)} />
+      )}
     </div>
   );
 }

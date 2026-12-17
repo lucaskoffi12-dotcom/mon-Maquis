@@ -1,211 +1,416 @@
 const express = require('express');
 const cors = require('cors');
-const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
+const fs = require('fs');
+const bcrypt = require('bcryptjs');
+const db = require('./db');
 
 const app = express();
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Database connection
-const dbPath = path.resolve(__dirname, 'database.sqlite');
-const db = new sqlite3.Database(dbPath, (err) => {
-    if (err) {
-        console.error('Error connecting to database:', err.message);
-    } else {
-        console.log('Connected to the SQLite database.');
-        initializeDatabase();
-    }
+// ==========================================
+// HEALTH CHECK (Render + UptimeRobot 24/7)
+// ==========================================
+app.get('/api/health', async (req, res) => {
+  try {
+    await db.get('SELECT 1 AS ok');
+    res.json({
+      status: 'ok',
+      database: db.isPostgres ? 'postgres' : 'sqlite',
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err) {
+    res.status(500).json({ status: 'error', error: err.message });
+  }
 });
 
-// Initialize Database Schema and Seed Data
-function initializeDatabase() {
-    db.serialize(() => {
-        // Create Inventory Table
-        db.run(`CREATE TABLE IF NOT EXISTS inventory (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            category TEXT,
-            current_qty INTEGER NOT NULL,
-            min_qty INTEGER NOT NULL,
-            unit TEXT NOT NULL
-        )`);
+// ==========================================
+// AUTH & USERS ROUTES
+// ==========================================
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { username, password } = req.body;
+    if (!username || !password) {
+      return res.status(400).json({ error: 'Identifiants requis' });
+    }
+    const user = await db.get('SELECT * FROM users WHERE username = ?', [username.trim()]);
+    if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+      return res.status(401).json({ error: 'Identifiants incorrects' });
+    }
+    res.json({ id: user.id, username: user.username, role: user.role });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 
-        // Create Menu Items Table
-        db.run(`CREATE TABLE IF NOT EXISTS menu_items (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            price INTEGER NOT NULL,
-            category TEXT NOT NULL,
-            stock_id INTEGER,
-            FOREIGN KEY (stock_id) REFERENCES inventory(id)
-        )`);
+app.get('/api/users', async (req, res) => {
+  try {
+    const rows = await db.all('SELECT id, username, role FROM users ORDER BY id ASC');
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 
-        // Create Orders Table
-        db.run(`CREATE TABLE IF NOT EXISTS orders (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            order_number TEXT NOT NULL,
-            time TEXT NOT NULL,
-            table_name TEXT NOT NULL,
-            items TEXT NOT NULL,
-            total INTEGER NOT NULL,
-            status TEXT NOT NULL
-        )`);
+app.post('/api/users', async (req, res) => {
+  try {
+    const { username, password, role = 'waiter' } = req.body;
+    if (!username || !password || String(password).length < 4) {
+      return res.status(400).json({ error: 'Nom d\'utilisateur et mot de passe (min 4 car.) requis' });
+    }
+    const cleanUsername = String(username).trim();
+    const existing = await db.get('SELECT id FROM users WHERE username = ?', [cleanUsername]);
+    if (existing) {
+      return res.status(409).json({ error: 'Ce nom d\'utilisateur existe déjà' });
+    }
+    const allowedRoles = ['admin', 'cashier', 'waiter'];
+    const safeRole = allowedRoles.includes(role) ? role : 'waiter';
+    const hash = bcrypt.hashSync(password, bcrypt.genSaltSync(10));
+    const id = await db.insertAndGetId(
+      'INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)',
+      [cleanUsername, hash, safeRole]
+    );
+    res.status(201).json({ id, username: cleanUsername, role: safeRole });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 
-        // Seed data if inventory is empty
-        db.get('SELECT COUNT(*) as count FROM inventory', (err, row) => {
-            if (row.count === 0) {
-                console.log('Seeding initial data...');
-                
-                // Seed Inventory
-                const inventories = [
-                    ['Poulet Entier', 'Viande', 15, 20, 'pce'],
-                    ['Poisson (Carpe)', 'Poisson', 42, 15, 'pce'],
-                    ['Bière Bock', 'Boisson', 120, 50, 'btl'],
-                    ['Riz (Sac 25kg)', 'Sec', 2, 5, 'sac'],
-                    ['Huile', 'Epicerie', 8, 10, 'L'],
-                    ['Beaufort', 'Boisson', 60, 24, 'btl'],
-                    ['Castel', 'Boisson', 80, 24, 'btl'],
-                    ['Sucrerie (Mixte)', 'Boisson', 150, 50, 'btl'],
-                    ['Eau Minérale', 'Boisson', 100, 30, 'btl'],
-                    ['Heineken', 'Boisson', 40, 24, 'btl'],
-                    ['Desperados', 'Boisson', 30, 12, 'btl'],
-                    ['Guinness', 'Boisson', 50, 24, 'btl']
-                ];
-                
-                const stmtInv = db.prepare('INSERT INTO inventory (name, category, current_qty, min_qty, unit) VALUES (?, ?, ?, ?, ?)');
-                inventories.forEach(inv => stmtInv.run(inv));
-                stmtInv.finalize();
+app.delete('/api/users/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const user = await db.get('SELECT username FROM users WHERE id = ?', [id]);
+    if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' });
+    if (user.username === 'admin') {
+      return res.status(400).json({ error: 'Impossible de supprimer le compte admin principal' });
+    }
+    await db.run('DELETE FROM users WHERE id = ?', [id]);
+    res.json({ message: 'Utilisateur supprimé' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 
-                // Seed Menu Items
-                const menuItems = [
-                    ['Poulet Braisé (Entier)', 7000, 'Plats', 1],
-                    ['Poisson Choukouya', 5000, 'Plats', 2],
-                    ['Alloco (Portion)', 1000, 'Accompagnements', null],
-                    ['Frites', 1000, 'Accompagnements', null],
-                    ['Bière Bock (65cl)', 1000, 'Boissons', 3],
-                    ['Sucrerie (Coca/Fanta)', 600, 'Boissons', 8],
-                    ['Garba (Thon frit)', 1500, 'Plats', null],
-                    ['Kedjenou de Poulet', 6000, 'Plats', null],
-                    ['Soupe de Mouton', 3500, 'Plats', null],
-                    ['Attiéké', 500, 'Accompagnements', null],
-                    ['Ignames frites', 1000, 'Accompagnements', null],
-                    ['Riz blanc', 500, 'Accompagnements', null],
-                    ['Beaufort (65cl)', 1200, 'Boissons', 6],
-                    ['Castel (65cl)', 1000, 'Boissons', 7],
-                    ['Jus de Bissap', 500, 'Boissons', null],
-                    ['Jus de Gingembre', 500, 'Boissons', null],
-                    ['Eau Minérale (1.5L)', 500, 'Boissons', 9],
-                    ['Placali Sauce Graine', 2500, 'Plats', null],
-                    ['Foutou Banane Sauce Claire', 3000, 'Plats', null],
-                    ['Tchep (Thiéboudienne)', 3500, 'Plats', null],
-                    ['Ndolé Viande', 4000, 'Plats', null],
-                    ['Yassa Poulet', 3500, 'Plats', null],
-                    ['Machoiron Braisé', 6000, 'Plats', null],
-                    ['Escargots Sautés', 5000, 'Plats', null],
-                    ['Bobolo', 800, 'Accompagnements', null],
-                    ['Chikwangue', 800, 'Accompagnements', null],
-                    ['Heineken (50cl)', 1500, 'Boissons', 10],
-                    ['Desperados (50cl)', 1500, 'Boissons', 11],
-                    ['Guinness (33cl)', 1200, 'Boissons', 12],
-                    ['Jus de Baobab (Bouye)', 800, 'Boissons', null],
-                    ['Baileys (Verre)', 2000, 'Boissons', null],
-                    ['Vin Rouge (Verre)', 1500, 'Boissons', null]
-                ];
+// ==========================================
+// MENU ROUTES
+// ==========================================
+app.get('/api/menu', async (req, res) => {
+  try {
+    const rows = await db.all('SELECT * FROM menu_items ORDER BY id ASC');
+    res.json(rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      price: r.price,
+      category: r.category,
+      stockId: r.stock_id,
+    })));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 
-                const stmtMenu = db.prepare('INSERT INTO menu_items (name, price, category, stock_id) VALUES (?, ?, ?, ?)');
-                menuItems.forEach(menu => stmtMenu.run(menu));
-                stmtMenu.finalize();
-
-                console.log('Database seeded successfully.');
-            }
-        });
+app.post('/api/menu', async (req, res) => {
+  try {
+    const { name, price, category, stockId = null } = req.body;
+    const numericPrice = Number(price);
+    if (!name || !category || isNaN(numericPrice) || numericPrice <= 0) {
+      return res.status(400).json({ error: 'Invalid menu item payload' });
+    }
+    const id = await db.insertAndGetId(
+      'INSERT INTO menu_items (name, price, category, stock_id) VALUES (?, ?, ?, ?)',
+      [String(name).trim(), numericPrice, category, stockId]
+    );
+    res.status(201).json({
+      id,
+      name: String(name).trim(),
+      price: numericPrice,
+      category,
+      stockId,
     });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/menu/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const { name, price, category, stockId } = req.body;
+    const fields = [];
+    const values = [];
+
+    if (name !== undefined) {
+      fields.push('name = ?');
+      values.push(String(name).trim());
+    }
+    if (price !== undefined) {
+      const numericPrice = Number(price);
+      if (isNaN(numericPrice) || numericPrice <= 0) {
+        return res.status(400).json({ error: 'Invalid price' });
+      }
+      fields.push('price = ?');
+      values.push(numericPrice);
+    }
+    if (category !== undefined) {
+      fields.push('category = ?');
+      values.push(category);
+    }
+    if (stockId !== undefined) {
+      fields.push('stock_id = ?');
+      values.push(stockId);
+    }
+
+    if (fields.length === 0) {
+      return res.status(400).json({ error: 'No fields to update' });
+    }
+
+    values.push(id);
+    const result = await db.run(`UPDATE menu_items SET ${fields.join(', ')} WHERE id = ?`, values);
+    if (result.changes === 0) return res.status(404).json({ error: 'Menu item not found' });
+
+    const row = await db.get('SELECT * FROM menu_items WHERE id = ?', [id]);
+    res.json({
+      id: row.id,
+      name: row.name,
+      price: row.price,
+      category: row.category,
+      stockId: row.stock_id,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/menu/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const result = await db.run('DELETE FROM menu_items WHERE id = ?', [id]);
+    res.json({ message: 'Menu item deleted', changes: result.changes });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ==========================================
+// INVENTORY ROUTES
+// ==========================================
+app.get('/api/inventory', async (req, res) => {
+  try {
+    const rows = await db.all('SELECT * FROM inventory ORDER BY id ASC');
+    res.json(rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      category: r.category,
+      current: r.current_qty,
+      min: r.min_qty,
+      unit: r.unit,
+    })));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/inventory', async (req, res) => {
+  try {
+    const { name, category = 'Bières', current = 0, min = 0, unit = 'btl' } = req.body;
+    if (!name) return res.status(400).json({ error: 'Name required' });
+    const currentQty = Math.max(0, Number(current) || 0);
+    const minQty = Math.max(0, Number(min) || 0);
+    const id = await db.insertAndGetId(
+      'INSERT INTO inventory (name, category, current_qty, min_qty, unit) VALUES (?, ?, ?, ?, ?)',
+      [String(name).trim(), category, currentQty, minQty, unit || 'btl']
+    );
+    res.status(201).json({
+      id,
+      name: String(name).trim(),
+      category,
+      current: currentQty,
+      min: minQty,
+      unit: unit || 'btl',
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/inventory/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const { delta, current, min, name, category, unit } = req.body;
+
+    if (delta !== undefined) {
+      const numDelta = Number(delta) || 0;
+      const existing = await db.get('SELECT * FROM inventory WHERE id = ?', [id]);
+      if (!existing) return res.status(404).json({ error: 'Inventory item not found' });
+      const nextQty = Math.max(0, existing.current_qty + numDelta);
+      await db.run('UPDATE inventory SET current_qty = ? WHERE id = ?', [nextQty, id]);
+    } else {
+      const fields = [];
+      const values = [];
+      if (current !== undefined) {
+        fields.push('current_qty = ?');
+        values.push(Math.max(0, Number(current) || 0));
+      }
+      if (min !== undefined) {
+        fields.push('min_qty = ?');
+        values.push(Math.max(0, Number(min) || 0));
+      }
+      if (name !== undefined) {
+        fields.push('name = ?');
+        values.push(String(name).trim());
+      }
+      if (category !== undefined) {
+        fields.push('category = ?');
+        values.push(category);
+      }
+      if (unit !== undefined) {
+        fields.push('unit = ?');
+        values.push(unit);
+      }
+      if (fields.length > 0) {
+        values.push(id);
+        await db.run(`UPDATE inventory SET ${fields.join(', ')} WHERE id = ?`, values);
+      }
+    }
+
+    const row = await db.get('SELECT * FROM inventory WHERE id = ?', [id]);
+    if (!row) return res.status(404).json({ error: 'Inventory item not found' });
+    res.json({
+      id: row.id,
+      name: row.name,
+      category: row.category,
+      current: row.current_qty,
+      min: row.min_qty,
+      unit: row.unit,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/inventory/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const result = await db.run('DELETE FROM inventory WHERE id = ?', [id]);
+    res.json({ message: 'Inventory item deleted', changes: result.changes });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ==========================================
+// ORDERS ROUTES
+// ==========================================
+function formatOrderRow(r) {
+  let ticketDetails = [];
+  if (r.ticket_details) {
+    try {
+      ticketDetails = JSON.parse(r.ticket_details);
+    } catch {
+      ticketDetails = [];
+    }
+  }
+  return {
+    id: r.order_number,
+    dbId: r.id,
+    time: r.time,
+    date: r.order_date || '',
+    table: r.table_name,
+    items: r.items,
+    ticketDetails,
+    total: r.total,
+    status: r.status,
+  };
 }
 
-// ==========================================
-// API ROUTES
-// ==========================================
-
-// 1. Get all menu items
-app.get('/api/menu', (req, res) => {
-    db.all('SELECT * FROM menu_items', [], (err, rows) => {
-        if (err) return res.status(500).json({ error: err.message });
-        // Mapping property names to match frontend expectations
-        const formattedRows = rows.map(r => ({ ...r, stockId: r.stock_id }));
-        res.json(formattedRows);
-    });
+app.get('/api/orders', async (req, res) => {
+  try {
+    const rows = await db.all('SELECT * FROM orders ORDER BY id DESC');
+    res.json(rows.map(formatOrderRow));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// 2. Get all inventory
-app.get('/api/inventory', (req, res) => {
-    db.all('SELECT * FROM inventory', [], (err, rows) => {
-        if (err) return res.status(500).json({ error: err.message });
-        const formattedRows = rows.map(r => ({ ...r, current: r.current_qty, min: r.min_qty }));
-        res.json(formattedRows);
-    });
+app.post('/api/orders', async (req, res) => {
+  try {
+    const { ticket = [], total = 0, table = 'Comptoir', time, date } = req.body;
+    const countRow = await db.get('SELECT COUNT(*) AS count FROM orders');
+    const orderNumber = `#${String(Number(countRow?.count || 0) + 1).padStart(3, '0')}`;
+    const orderTime = time || new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const orderDate = date || new Date().toLocaleDateString('fr-FR');
+    const itemsString = ticket.map((t) => `${t.qty}x ${t.name}`).join(', ');
+    const ticketDetails = ticket.map((t) => ({ name: t.name, qty: t.qty, price: t.price }));
+
+    const dbId = await db.insertAndGetId(
+      'INSERT INTO orders (order_number, time, order_date, table_name, items, ticket_details, total, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [orderNumber, orderTime, orderDate, table, itemsString, JSON.stringify(ticketDetails), Number(total) || 0, 'En attente']
+    );
+
+    for (const item of ticket) {
+      if (item.stockId && item.qty) {
+        const inv = await db.get('SELECT current_qty FROM inventory WHERE id = ?', [item.stockId]);
+        if (inv) {
+          const nextQty = Math.max(0, inv.current_qty - Number(item.qty));
+          await db.run('UPDATE inventory SET current_qty = ? WHERE id = ?', [nextQty, item.stockId]);
+        }
+      }
+    }
+
+    const created = await db.get('SELECT * FROM orders WHERE id = ?', [dbId]);
+    res.status(201).json(formatOrderRow(created));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// 3. Get all orders
-app.get('/api/orders', (req, res) => {
-    db.all('SELECT * FROM orders ORDER BY id DESC', [], (err, rows) => {
-        if (err) return res.status(500).json({ error: err.message });
-        const formattedRows = rows.map(r => ({ ...r, id: r.order_number, dbId: r.id }));
-        res.json(formattedRows);
-    });
-});
-
-// 4. Create an order and deduct inventory
-app.post('/api/orders', (req, res) => {
-    const { ticket, total, table = 'Comptoir' } = req.body;
-    
-    // Generate order number based on count
-    db.get('SELECT COUNT(*) as count FROM orders', (err, row) => {
-        if (err) return res.status(500).json({ error: err.message });
-        
-        const orderNumber = `#${String(row.count + 1).padStart(3, '0')}`;
-        const time = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-        const itemsString = ticket.map(t => `${t.qty}x ${t.name}`).join(', ');
-
-        db.serialize(() => {
-            db.run('BEGIN TRANSACTION');
-
-            // Insert order
-            const stmtOrder = db.prepare('INSERT INTO orders (order_number, time, table_name, items, total, status) VALUES (?, ?, ?, ?, ?, ?)');
-            stmtOrder.run([orderNumber, time, table, itemsString, total, 'En attente']);
-            stmtOrder.finalize();
-
-            // Deduct inventory
-            const stmtInv = db.prepare('UPDATE inventory SET current_qty = MAX(0, current_qty - ?) WHERE id = ?');
-            ticket.forEach(item => {
-                if (item.stockId) {
-                    stmtInv.run([item.qty, item.stockId]);
-                }
-            });
-            stmtInv.finalize();
-
-            db.run('COMMIT', (err) => {
-                if (err) return res.status(500).json({ error: err.message });
-                res.status(201).json({ message: 'Order created successfully', orderNumber });
-            });
-        });
-    });
-});
-
-// 5. Update order status
-app.put('/api/orders/:id', (req, res) => {
-    const orderNumber = req.params.id; // Passing order_number like '#001'
+app.put('/api/orders/:id', async (req, res) => {
+  try {
+    const orderParam = decodeURIComponent(req.params.id);
     const { status } = req.body;
+    const result = await db.run(
+      'UPDATE orders SET status = ? WHERE order_number = ?',
+      [status, orderParam]
+    );
+    res.json({ message: 'Order updated', changes: result.changes });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 
-    db.run('UPDATE orders SET status = ? WHERE order_number = ?', [status, orderNumber], function(err) {
-        if (err) return res.status(500).json({ error: err.message });
-        res.json({ message: 'Order updated', changes: this.changes });
+app.delete('/api/orders', async (req, res) => {
+  try {
+    await db.run('DELETE FROM orders');
+    res.json({ message: 'Orders cleared' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ==========================================
+// PRODUCTION FRONTEND SERVING (maquis-app/dist)
+// ==========================================
+const distPath = path.resolve(__dirname, '../maquis-app/dist');
+if (fs.existsSync(distPath)) {
+  app.use(express.static(distPath));
+  app.get('/{*path}', (req, res) => {
+    if (req.path.startsWith('/api')) {
+      return res.status(404).json({ error: 'API route not found' });
+    }
+    res.sendFile(path.join(distPath, 'index.html'));
+  });
+}
+
+db.initDb()
+  .then(() => {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Backend server running on port ${PORT} (${db.isPostgres ? 'PostgreSQL' : 'SQLite'})`);
     });
-});
-
-app.listen(PORT, () => {
-    console.log(`Backend server running on http://localhost:${PORT}`);
-});
+  })
+  .catch((err) => {
+    console.error('Failed to initialize database:', err);
+    process.exit(1);
+  });

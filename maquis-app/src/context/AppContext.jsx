@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useRef } from 'react';
+import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
 
 const AppContext = createContext();
 
@@ -7,120 +7,347 @@ export const useAppContext = () => useContext(AppContext);
 export const AppProvider = ({ children }) => {
   const nextId = useRef(100);
   // --- 1. MENU ITEMS ---
-  const [menuItems, setMenuItems] = useState([
-    // Plats Africains & Ivoiriens
-    { id: 1, name: 'Poulet Braisé (Entier)', price: 7000, category: 'Plats', stockId: 1 },
-    { id: 2, name: 'Poisson Choukouya', price: 5000, category: 'Plats', stockId: 2 },
-    { id: 7, name: 'Garba (Thon frit)', price: 1500, category: 'Plats', stockId: null },
-    { id: 8, name: 'Kedjenou de Poulet', price: 6000, category: 'Plats', stockId: null },
-    { id: 9, name: 'Soupe de Mouton', price: 3500, category: 'Plats', stockId: null },
-    { id: 18, name: 'Placali Sauce Graine', price: 2500, category: 'Plats', stockId: null },
-    { id: 19, name: 'Foutou Banane Sauce Claire', price: 3000, category: 'Plats', stockId: null },
-    { id: 20, name: 'Tchep (Thiéboudienne)', price: 3500, category: 'Plats', stockId: null },
-    { id: 21, name: 'Ndolé Viande', price: 4000, category: 'Plats', stockId: null },
-    { id: 22, name: 'Yassa Poulet', price: 3500, category: 'Plats', stockId: null },
-    { id: 23, name: 'Machoiron Braisé', price: 6000, category: 'Plats', stockId: null },
-    { id: 24, name: 'Escargots Sautés', price: 5000, category: 'Plats', stockId: null },
-    
-    // Accompagnements
-    { id: 3, name: 'Alloco (Portion)', price: 1000, category: 'Accompagnements' },
-    { id: 4, name: 'Frites', price: 1000, category: 'Accompagnements' },
-    { id: 10, name: 'Attiéké', price: 500, category: 'Accompagnements' },
-    { id: 11, name: 'Ignames frites', price: 1000, category: 'Accompagnements' },
-    { id: 12, name: 'Riz blanc', price: 500, category: 'Accompagnements' },
-    { id: 25, name: 'Bobolo', price: 800, category: 'Accompagnements' },
-    { id: 26, name: 'Chikwangue', price: 800, category: 'Accompagnements' },
-    
-    // Boissons & Liqueurs
-    { id: 5, name: 'Bière Bock (65cl)', price: 1000, category: 'Boissons', stockId: 3 },
-    { id: 13, name: 'Beaufort (65cl)', price: 1200, category: 'Boissons', stockId: 6 },
-    { id: 14, name: 'Castel (65cl)', price: 1000, category: 'Boissons', stockId: 7 },
-    { id: 27, name: 'Heineken (50cl)', price: 1500, category: 'Boissons', stockId: 10 },
-    { id: 28, name: 'Desperados (50cl)', price: 1500, category: 'Boissons', stockId: 11 },
-    { id: 29, name: 'Guinness (33cl)', price: 1200, category: 'Boissons', stockId: 12 },
-    { id: 6, name: 'Sucrerie (Coca/Fanta)', price: 600, category: 'Boissons', stockId: 8 },
-    { id: 15, name: 'Jus de Bissap', price: 500, category: 'Boissons', stockId: null },
-    { id: 16, name: 'Jus de Gingembre', price: 500, category: 'Boissons', stockId: null },
-    { id: 30, name: 'Jus de Baobab (Bouye)', price: 800, category: 'Boissons', stockId: null },
-    { id: 17, name: 'Eau Minérale (1.5L)', price: 500, category: 'Boissons', stockId: 9 },
-    { id: 31, name: 'Baileys (Verre)', price: 2000, category: 'Boissons', stockId: null },
-    { id: 32, name: 'Vin Rouge (Verre)', price: 1500, category: 'Boissons', stockId: null },
-  ]);
+  // --- 1. CARTE DES BOISSONS & BAR ---
+  const [menuItems, setMenuItems] = useState(() => {
+    const saved = localStorage.getItem('menuItems');
+    if (saved) {
+      try { return JSON.parse(saved); } catch (e) { console.error(e); }
+    }
+    return [
+      // Bières
+      { id: 5, name: 'Bière Bock (65cl)', price: 1000, category: 'Bières', stockId: 3 },
+      { id: 13, name: 'Beaufort (65cl)', price: 1200, category: 'Bières', stockId: 6 },
+      { id: 14, name: 'Castel (65cl)', price: 1000, category: 'Bières', stockId: 7 },
+      { id: 27, name: 'Heineken (50cl)', price: 1500, category: 'Bières', stockId: 10 },
+      { id: 28, name: 'Desperados (50cl)', price: 1500, category: 'Bières', stockId: 11 },
+      { id: 29, name: 'Guinness (33cl)', price: 1200, category: 'Bières', stockId: 12 },
+      { id: 33, name: 'Corona (33cl)', price: 2000, category: 'Bières', stockId: 13 },
+      { id: 34, name: 'Budweiser (33cl)', price: 1500, category: 'Bières', stockId: 14 },
 
-  // --- 2. INVENTORY ---
-  const [inventory, setInventory] = useState([
-    { id: 1, name: 'Poulet Entier', category: 'Viande', current: 15, min: 20, unit: 'pce' },
-    { id: 2, name: 'Poisson (Carpe)', category: 'Poisson', current: 42, min: 15, unit: 'pce' },
-    { id: 3, name: 'Bière Bock', category: 'Boisson', current: 120, min: 50, unit: 'btl' },
-    { id: 6, name: 'Beaufort', category: 'Boisson', current: 60, min: 24, unit: 'btl' },
-    { id: 7, name: 'Castel', category: 'Boisson', current: 80, min: 24, unit: 'btl' },
-    { id: 10, name: 'Heineken', category: 'Boisson', current: 40, min: 24, unit: 'btl' },
-    { id: 11, name: 'Desperados', category: 'Boisson', current: 30, min: 12, unit: 'btl' },
-    { id: 12, name: 'Guinness', category: 'Boisson', current: 50, min: 24, unit: 'btl' },
-    { id: 8, name: 'Sucrerie (Mixte)', category: 'Boisson', current: 150, min: 50, unit: 'btl' },
-    { id: 9, name: 'Eau Minérale', category: 'Boisson', current: 100, min: 30, unit: 'btl' },
-    { id: 4, name: 'Riz (Sac 25kg)', category: 'Sec', current: 2, min: 5, unit: 'sac' },
-    { id: 5, name: 'Huile', category: 'Epicerie', current: 8, min: 10, unit: 'L' },
-  ]);
+      // Sucreries & Softs
+      { id: 6, name: 'Coca-Cola (33cl)', price: 600, category: 'Sucreries & Softs', stockId: 8 },
+      { id: 35, name: 'Fanta Orange (33cl)', price: 600, category: 'Sucreries & Softs', stockId: 15 },
+      { id: 36, name: 'Sprite (33cl)', price: 600, category: 'Sucreries & Softs', stockId: 16 },
+      { id: 37, name: 'Energy Drink (XXL / Red Bull)', price: 1000, category: 'Sucreries & Softs', stockId: 17 },
 
-  // --- 3. ORDERS ---
-  const [orders, setOrders] = useState([
-    { id: '#001', time: '12:30', table: 'Table 4', items: '1x Poulet Braisé, 2x Bière', total: 9000, status: 'Prêt' },
-    { id: '#002', time: '12:45', table: 'À emporter', items: '2x Poisson, 2x Alloco', total: 12000, status: 'En préparation' }
-  ]);
+      // Eaux & Jus
+      { id: 17, name: 'Eau Minérale (1.5L)', price: 500, category: 'Eaux & Jus', stockId: 9 },
+      { id: 38, name: 'Eau Minérale (0.5L)', price: 300, category: 'Eaux & Jus', stockId: 18 },
+      { id: 15, name: 'Jus de Bissap (Bouteille)', price: 500, category: 'Eaux & Jus', stockId: 19 },
+      { id: 16, name: 'Jus de Gingembre (Bouteille)', price: 500, category: 'Eaux & Jus', stockId: 20 },
+      { id: 30, name: 'Jus de Baobab (Bouye)', price: 800, category: 'Eaux & Jus', stockId: null },
+
+      // Vins & Liqueurs
+      { id: 31, name: 'Baileys (Verre)', price: 2000, category: 'Vins & Liqueurs', stockId: 21 },
+      { id: 32, name: 'Vin Rouge (Verre)', price: 1500, category: 'Vins & Liqueurs', stockId: 22 },
+      { id: 39, name: 'Bouteille Vin Rouge (Bordeaux)', price: 8000, category: 'Vins & Liqueurs', stockId: 23 },
+      { id: 40, name: 'Whisky J&B (Verre)', price: 2500, category: 'Vins & Liqueurs', stockId: 24 },
+      { id: 41, name: 'Champagne Brut (Bouteille)', price: 25000, category: 'Vins & Liqueurs', stockId: 25 },
+    ];
+  });
+
+  // --- 2. INVENTORY (BOISSONS & CAVE) ---
+  const [inventory, setInventory] = useState(() => {
+    const saved = localStorage.getItem('inventory');
+    if (saved) {
+      try { return JSON.parse(saved); } catch (e) { console.error(e); }
+    }
+    return [
+      { id: 3, name: 'Bière Bock (65cl)', category: 'Bières', current: 120, min: 48, unit: 'btl' },
+      { id: 6, name: 'Beaufort (65cl)', category: 'Bières', current: 60, min: 24, unit: 'btl' },
+      { id: 7, name: 'Castel (65cl)', category: 'Bières', current: 80, min: 24, unit: 'btl' },
+      { id: 10, name: 'Heineken (50cl)', category: 'Bières', current: 40, min: 24, unit: 'btl' },
+      { id: 11, name: 'Desperados (50cl)', category: 'Bières', current: 30, min: 12, unit: 'btl' },
+      { id: 12, name: 'Guinness (33cl)', category: 'Bières', current: 50, min: 24, unit: 'btl' },
+      { id: 13, name: 'Corona (33cl)', category: 'Bières', current: 24, min: 12, unit: 'btl' },
+      { id: 14, name: 'Budweiser (33cl)', category: 'Bières', current: 30, min: 12, unit: 'btl' },
+      { id: 8, name: 'Coca-Cola (33cl)', category: 'Softs', current: 90, min: 30, unit: 'btl' },
+      { id: 15, name: 'Fanta Orange (33cl)', category: 'Softs', current: 60, min: 24, unit: 'btl' },
+      { id: 16, name: 'Sprite (33cl)', category: 'Softs', current: 48, min: 20, unit: 'btl' },
+      { id: 17, name: 'Energy Drink (XXL/Red Bull)', category: 'Softs', current: 35, min: 15, unit: 'can' },
+      { id: 9, name: 'Eau Minérale (1.5L)', category: 'Eaux', current: 100, min: 30, unit: 'btl' },
+      { id: 18, name: 'Eau Minérale (0.5L)', category: 'Eaux', current: 80, min: 24, unit: 'btl' },
+      { id: 19, name: 'Jus de Bissap', category: 'Jus', current: 25, min: 10, unit: 'btl' },
+      { id: 20, name: 'Jus de Gingembre', category: 'Jus', current: 20, min: 10, unit: 'btl' },
+      { id: 21, name: 'Baileys (Bouteille 75cl)', category: 'Liqueurs', current: 5, min: 2, unit: 'btl' },
+      { id: 22, name: 'Vin Rouge (Bouteille 75cl)', category: 'Vins', current: 12, min: 4, unit: 'btl' },
+      { id: 23, name: 'Bordeaux Supérieur', category: 'Vins', current: 8, min: 3, unit: 'btl' },
+      { id: 24, name: 'Whisky J&B (75cl)', category: 'Liqueurs', current: 6, min: 2, unit: 'btl' },
+      { id: 25, name: 'Champagne Brut', category: 'Champagnes', current: 4, min: 2, unit: 'btl' },
+    ];
+  });
+
+  // --- 3. ORDERS (COMMANDES & SORTIES) ---
+  const [orders, setOrders] = useState(() => {
+    const saved = localStorage.getItem('orders');
+    if (saved) {
+      try { return JSON.parse(saved); } catch (e) { console.error(e); }
+    }
+    return [];
+  });
+
+  // Logs for price edits and counter resets
+  const [priceEditLog, setPriceEditLog] = useState(() => JSON.parse(localStorage.getItem('priceEditLog')) || []);
+  const [counterResetLog, setCounterResetLog] = useState(() => JSON.parse(localStorage.getItem('counterResetLog')) || []);
+
+  // Sync menu, inventory, and orders from backend database on startup
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      fetch('/api/menu').then(r => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/api/inventory').then(r => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/api/orders').then(r => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([menuData, invData, ordersData]) => {
+      if (cancelled) return;
+      if (Array.isArray(menuData) && menuData.length > 0) setMenuItems(menuData);
+      if (Array.isArray(invData) && invData.length > 0) setInventory(invData);
+      if (Array.isArray(ordersData)) setOrders(ordersData);
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  // Sauvegarde automatique et persistante
+  useEffect(() => {
+    localStorage.setItem('menuItems', JSON.stringify(menuItems));
+  }, [menuItems]);
+
+  useEffect(() => {
+    localStorage.setItem('inventory', JSON.stringify(inventory));
+  }, [inventory]);
+
+  useEffect(() => {
+    localStorage.setItem('orders', JSON.stringify(orders));
+  }, [orders]);
+
+  useEffect(() => {
+    localStorage.setItem('priceEditLog', JSON.stringify(priceEditLog));
+  }, [priceEditLog]);
+
+  useEffect(() => {
+    localStorage.setItem('counterResetLog', JSON.stringify(counterResetLog));
+  }, [counterResetLog]);
 
   // --- ACTIONS ---
   
-  // Create a new order from the POS
+  // Create a new order from the POS (optimistic return + backend persistence)
   const createOrder = (ticket, total, table = 'Comptoir') => {
+    const orderTime = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const orderDate = new Date().toLocaleDateString('fr-FR');
+    const tempOrderNumber = `#${String(orders.length + 1).padStart(3, '0')}`;
     const newOrder = {
-      id: `#${String(orders.length + 1).padStart(3, '0')}`,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      table: table,
+      id: tempOrderNumber,
+      time: orderTime,
+      date: orderDate,
+      table,
       items: ticket.map(t => `${t.qty}x ${t.name}`).join(', '),
-      total: total,
+      ticketDetails: ticket.map(t => ({ name: t.name, qty: t.qty, price: t.price })),
+      total,
       status: 'En attente'
     };
-    
-    setOrders([newOrder, ...orders]);
-    
-    // Deduct from inventory based on ticket items
-    const updatedInventory = [...inventory];
-    ticket.forEach(ticketItem => {
-      if (ticketItem.stockId) {
-        const stockIndex = updatedInventory.findIndex(inv => inv.id === ticketItem.stockId);
-        if (stockIndex !== -1) {
-          updatedInventory[stockIndex].current = Math.max(0, updatedInventory[stockIndex].current - ticketItem.qty);
+
+    setOrders(prev => [newOrder, ...prev]);
+
+    // Deduct from inventory optimistically
+    setInventory(prev =>
+      prev.map(inv => {
+        const match = ticket.find(t => t.stockId === inv.id);
+        return match ? { ...inv, current: Math.max(0, inv.current - match.qty) } : inv;
+      })
+    );
+
+    fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticket, total, table, time: orderTime, date: orderDate }),
+    })
+      .then(res => (res.ok ? res.json() : null))
+      .then(savedOrder => {
+        if (savedOrder) {
+          setOrders(prev => prev.map(o => (o === newOrder ? savedOrder : o)));
         }
-      }
-    });
-    setInventory(updatedInventory);
+      })
+      .catch(err => console.warn('Erreur lors de l\'enregistrement de la commande:', err));
+
+    return newOrder;
   };
 
   // Change order status
-  const updateOrderStatus = (orderId, newStatus) => {
-    setOrders(orders.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
+  const updateOrderStatus = async (orderId, newStatus) => {
+    setOrders(prev => prev.map(o => (o.id === orderId ? { ...o, status: newStatus } : o)));
+    try {
+      await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+    } catch (err) {
+      console.warn('Erreur mise à jour statut commande:', err);
+    }
   };
 
-  // Add a new menu item
-  const addMenuItem = ({ name, price, category, stockId = null }) => {
-    const newItem = { id: nextId.current++, name, price, category, stockId };
-    setMenuItems(prev => [...prev, newItem]);
+  // Add a new menu item (persisted to SQLite)
+  const addMenuItem = async ({ name, price, category, stockId = null }) => {
+    const tempId = Date.now();
+    const numericPrice = Number(price);
+    const optimisticItem = { id: tempId, name, price: numericPrice, category, stockId };
+    setMenuItems(prev => [...prev, optimisticItem]);
+
+    try {
+      const res = await fetch('/api/menu', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, price: numericPrice, category, stockId }),
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        setMenuItems(prev => prev.map(item => (item.id === tempId ? saved : item)));
+      }
+    } catch (err) {
+      console.warn('Erreur lors de l\'ajout sur le serveur:', err);
+    }
   };
 
-  // Delete a menu item
-  const deleteMenuItem = (id) => {
+  // Delete a menu item (persisted to SQLite)
+  const deleteMenuItem = async (id) => {
     setMenuItems(prev => prev.filter(m => m.id !== id));
+    try {
+      await fetch(`/api/menu/${id}`, { method: 'DELETE' });
+    } catch (err) {
+      console.warn('Erreur lors de la suppression sur le serveur:', err);
+    }
+  };
+
+  // Update a menu item (e.g., price change) and persist permanently to SQLite
+  const updateMenuItem = async (id, updates) => {
+    const targetItem = menuItems.find(item => item.id === id);
+    if (targetItem && updates.price !== undefined && updates.price !== targetItem.price) {
+      setPriceEditLog(log => [
+        ...log,
+        { id, oldPrice: targetItem.price, newPrice: updates.price, timestamp: Date.now() },
+      ]);
+    }
+
+    setMenuItems(prev => prev.map(item => (item.id === id ? { ...item, ...updates } : item)));
+
+    try {
+      const res = await fetch(`/api/menu/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates),
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        setMenuItems(prev => prev.map(item => (item.id === id ? saved : item)));
+      }
+    } catch (err) {
+      console.warn('Erreur lors de la mise à jour sur le serveur:', err);
+    }
+  };
+
+  // Reset all orders / turnover to zero
+  const resetOrders = async () => {
+    setOrders([]);
+    try {
+      await fetch('/api/orders', { method: 'DELETE' });
+    } catch (err) {
+      console.warn('Erreur lors de la clôture des commandes:', err);
+    }
+  };
+
+  // Adjust stock quantity (+ or -)
+  const updateStockQty = async (id, delta) => {
+    setInventory(prev => prev.map(item => (
+      item.id === id ? { ...item, current: Math.max(0, item.current + delta) } : item
+    )));
+    try {
+      const res = await fetch(`/api/inventory/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ delta }),
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        setInventory(prev => prev.map(item => (item.id === id ? saved : item)));
+      }
+    } catch (err) {
+      console.warn('Erreur mise à jour stock:', err);
+    }
+  };
+
+  // Add stock arrival (Arrivage / Ravitaillement)
+  const restockItem = async (id, quantityToAdd) => {
+    const qty = Number(quantityToAdd) || 0;
+    setInventory(prev => prev.map(item => (
+      item.id === id ? { ...item, current: Math.max(0, item.current + qty) } : item
+    )));
+    try {
+      const res = await fetch(`/api/inventory/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ delta: qty }),
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        setInventory(prev => prev.map(item => (item.id === id ? saved : item)));
+      }
+    } catch (err) {
+      console.warn('Erreur ravitaillement stock:', err);
+    }
+  };
+
+  // Add a new product into stock
+  const addStockItem = async ({ name, category, current, min, unit = 'btl' }) => {
+    const tempId = Date.now();
+    const optimisticItem = {
+      id: tempId,
+      name,
+      category,
+      current: Number(current) || 0,
+      min: Number(min) || 0,
+      unit: unit || 'btl'
+    };
+    setInventory(prev => [...prev, optimisticItem]);
+    try {
+      const res = await fetch('/api/inventory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(optimisticItem),
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        setInventory(prev => prev.map(item => (item.id === tempId ? saved : item)));
+      }
+    } catch (err) {
+      console.warn('Erreur ajout stock:', err);
+    }
+  };
+
+  // Delete a stock item
+  const deleteStockItem = async (id) => {
+    setInventory(prev => prev.filter(item => item.id !== id));
+    try {
+      await fetch(`/api/inventory/${id}`, { method: 'DELETE' });
+    } catch (err) {
+      console.warn('Erreur suppression stock:', err);
+    }
   };
 
   const value = {
     menuItems,
     inventory,
     orders,
+    priceEditLog,
+    counterResetLog,
     createOrder,
     updateOrderStatus,
     addMenuItem,
     deleteMenuItem,
+    resetOrders,
+    updateStockQty,
+    restockItem,
+    updateMenuItem,
+    addStockItem,
+    deleteStockItem,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
