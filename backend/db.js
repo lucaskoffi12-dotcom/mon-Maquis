@@ -1,7 +1,7 @@
 const path = require('path');
 const bcrypt = require('bcryptjs');
 
-const DATABASE_URL = process.env.DATABASE_URL;
+const DATABASE_URL = process.env.DATABASE_URL || process.env.NETLIFY_DATABASE_URL;
 const isPostgres = Boolean(DATABASE_URL);
 
 let pgPool = null;
@@ -30,7 +30,12 @@ function getClient() {
 
   if (!sqliteDb) {
     const sqlite3 = require('sqlite3').verbose();
-    const dbPath = path.resolve(__dirname, 'database.sqlite');
+    const dbPath = process.env.NETLIFY
+      ? '/tmp/database.sqlite'
+      : path.resolve(__dirname, 'database.sqlite');
+    if (process.env.NETLIFY) {
+      console.warn('NETLIFY sans DATABASE_URL: utilisation temporaire de /tmp/database.sqlite (les données seront perdues entre redémarrages). Configurez DATABASE_URL ou Netlify DB.');
+    }
     sqliteDb = new sqlite3.Database(dbPath);
   }
   return sqliteDb;

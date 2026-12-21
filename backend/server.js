@@ -394,7 +394,7 @@ app.delete('/api/orders', async (req, res) => {
 // PRODUCTION FRONTEND SERVING (maquis-app/dist)
 // ==========================================
 const distPath = path.resolve(__dirname, '../maquis-app/dist');
-if (fs.existsSync(distPath)) {
+if (!process.env.NETLIFY && fs.existsSync(distPath)) {
   app.use(express.static(distPath));
   app.get('/{*path}', (req, res) => {
     if (req.path.startsWith('/api')) {
@@ -404,13 +404,28 @@ if (fs.existsSync(distPath)) {
   });
 }
 
-db.initDb()
-  .then(() => {
-    app.listen(PORT, '0.0.0.0', () => {
-      console.log(`Backend server running on port ${PORT} (${db.isPostgres ? 'PostgreSQL' : 'SQLite'})`);
+let initPromise = null;
+function ensureDbInitialized() {
+  if (!initPromise) {
+    initPromise = db.initDb().catch((err) => {
+      initPromise = null;
+      throw err;
     });
-  })
-  .catch((err) => {
-    console.error('Failed to initialize database:', err);
-    process.exit(1);
-  });
+  }
+  return initPromise;
+}
+
+if (require.main === module) {
+  ensureDbInitialized()
+    .then(() => {
+      app.listen(PORT, '0.0.0.0', () => {
+        console.log(`Backend server running on port ${PORT} (${db.isPostgres ? 'PostgreSQL' : 'SQLite'})`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to initialize database:', err);
+      process.exit(1);
+    });
+}
+
+module.exports = { app, ensureDbInitialized };
