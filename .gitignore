@@ -3,6 +3,7 @@ backend/node_modules/
 backend/database.sqlite
 maquis-app/node_modules/
 maquis-app/dist/
+.netlify
 cloudflared.exe
 .env
 .DS_Store
