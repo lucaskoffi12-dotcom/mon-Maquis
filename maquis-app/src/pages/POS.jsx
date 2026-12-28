@@ -68,7 +68,11 @@ export default function POS() {
               key={cat} 
               onClick={() => setSelectedCategory(cat)}
               className="btn" 
-              style={{ background: cat === selectedCategory ? 'var(--primary)' : 'var(--bg-surface-hover)', color: '#fff' }}
+              style={{
+                background: cat === selectedCategory ? 'var(--primary)' : 'var(--bg-surface-hover)',
+                color: cat === selectedCategory ? '#fff' : 'var(--text-main)',
+                border: '1px solid var(--border-light)',
+              }}
             >
               {cat}
             </button>
@@ -97,7 +101,7 @@ export default function POS() {
           <select
             value={selectedTable}
             onChange={(e) => setSelectedTable(e.target.value)}
-            style={{ padding: '0.35rem 0.6rem', borderRadius: '0.4rem', background: 'var(--bg-surface-hover)', color: '#fff', border: '1px solid var(--border-light)', fontSize: '0.85rem' }}
+            style={{ padding: '0.35rem 0.6rem', borderRadius: '0.4rem', background: 'var(--bg-input)', color: 'var(--text-main)', border: '1px solid var(--border-light)', fontSize: '0.85rem' }}
           >
             <option value="Comptoir">Comptoir</option>
             <option value="Table 1">Table 1</option>
@@ -137,16 +141,16 @@ export default function POS() {
           </div>
 
           {/* Calculateur de monnaie intégré */}
-          <div style={{ marginBottom: '0.9rem', padding: '0.75rem', borderRadius: '0.6rem', background: 'rgba(15, 23, 42, 0.55)', border: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          <div style={{ marginBottom: '0.9rem', padding: '0.75rem', borderRadius: '0.6rem', background: 'var(--bg-input)', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-              <label style={{ fontSize: '0.8rem', color: '#cbd5e1', fontWeight: 600 }}>Montant donné :</label>
+              <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Montant donné :</label>
               <input
                 type="text"
                 inputMode="numeric"
                 value={amountGiven}
                 onChange={(e) => setAmountGiven(e.target.value.replace(/[^\d]/g, ''))}
                 placeholder="Ex: 5000"
-                style={{ width: '130px', padding: '0.35rem 0.6rem', borderRadius: '0.4rem', border: '1px solid rgba(52, 211, 153, 0.4)', background: 'rgba(15, 23, 42, 0.85)', color: '#fff', textAlign: 'right', fontWeight: 700, fontSize: '0.95rem' }}
+                style={{ width: '130px', padding: '0.35rem 0.6rem', borderRadius: '0.4rem', border: '1px solid rgba(16, 185, 129, 0.45)', background: '#ffffff', color: 'var(--text-main)', textAlign: 'right', fontWeight: 700, fontSize: '0.95rem' }}
               />
             </div>
 
@@ -156,7 +160,7 @@ export default function POS() {
                   key={bill}
                   type="button"
                   onClick={() => setAmountGiven(String(bill))}
-                  style={{ flex: 1, padding: '0.25rem 0.4rem', borderRadius: '0.35rem', background: 'rgba(255,255,255,0.07)', color: '#e2e8f0', fontSize: '0.72rem', border: '1px solid rgba(255,255,255,0.1)' }}
+                  style={{ flex: 1, padding: '0.25rem 0.4rem', borderRadius: '0.35rem', background: '#ffffff', color: 'var(--text-main)', fontSize: '0.72rem', border: '1px solid var(--border-light)' }}
                 >
                   {bill.toLocaleString('fr-FR')}
                 </button>
@@ -165,7 +169,7 @@ export default function POS() {
                 <button
                   type="button"
                   onClick={() => setAmountGiven(String(total))}
-                  style={{ padding: '0.25rem 0.5rem', borderRadius: '0.35rem', background: 'rgba(56, 189, 248, 0.16)', color: '#7dd3fc', fontSize: '0.72rem', border: '1px solid rgba(56, 189, 248, 0.3)' }}
+                  style={{ padding: '0.25rem 0.5rem', borderRadius: '0.35rem', background: 'rgba(14, 165, 233, 0.12)', color: '#0369a1', fontSize: '0.72rem', border: '1px solid rgba(14, 165, 233, 0.35)' }}
                 >
                   Exact
                 </button>
@@ -173,7 +177,7 @@ export default function POS() {
             </div>
 
             {hasGiven && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '0.35rem', borderTop: '1px dashed rgba(255,255,255,0.12)', fontWeight: 700, fontSize: '0.95rem', color: changeDue >= 0 ? '#34d399' : '#f87171' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '0.35rem', borderTop: '1px dashed var(--border-light)', fontWeight: 700, fontSize: '0.95rem', color: changeDue >= 0 ? '#059669' : '#dc2626' }}>
                 <span>{changeDue >= 0 ? 'Monnaie à rendre :' : 'Il manque :'}</span>
                 <span>{Math.abs(changeDue).toLocaleString('fr-FR')} FCFA</span>
               </div>
@@ -185,8 +189,8 @@ export default function POS() {
               style={{ 
                 padding: '0.85rem 0.5rem', 
                 fontSize: '0.95rem', 
-                background: 'rgba(239, 68, 68, 0.15)', 
-                color: '#f87171',
+                background: 'rgba(239, 68, 68, 0.1)', 
+                color: '#dc2626',
                 border: '1px solid rgba(239, 68, 68, 0.3)',
                 display: 'flex', 
                 flexDirection: 'column',

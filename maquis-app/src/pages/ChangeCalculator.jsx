@@ -39,12 +39,12 @@ export default function ChangeCalculator() {
       <div className="dashboard-banner">
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.35rem' }}>
-            <Calculator size={24} color="#fb923c" />
+            <Calculator size={24} color="#ea580c" />
             <h2
               style={{
                 fontSize: '1.65rem',
                 fontWeight: 800,
-                background: 'linear-gradient(90deg, #ffffff 0%, #fed7aa 55%, #fb923c 100%)',
+                background: 'linear-gradient(90deg, #0f172a 0%, #c2410c 60%, #f97316 100%)',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
               }}
@@ -52,7 +52,7 @@ export default function ChangeCalculator() {
               Calcul de la Monnaie
             </h2>
           </div>
-          <p style={{ color: '#cbd5e1', fontSize: '0.95rem' }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
             Entrez le montant donné par le client et le total des achats pour obtenir immédiatement la monnaie à rendre.
           </p>
         </div>
@@ -65,9 +65,9 @@ export default function ChangeCalculator() {
             display: 'flex',
             alignItems: 'center',
             gap: '0.5rem',
-            background: 'rgba(255, 255, 255, 0.08)',
-            color: '#f8fafc',
-            border: '1px solid rgba(255, 255, 255, 0.16)',
+            background: '#ffffff',
+            color: 'var(--text-main)',
+            border: '1px solid var(--border-light)',
             padding: '0.65rem 1.15rem',
           }}
         >
@@ -83,13 +83,13 @@ export default function ChangeCalculator() {
           className="glass-panel"
           style={{
             padding: '1.5rem',
-            borderTop: '4px solid #34d399',
+            borderTop: '4px solid #10b981',
             display: 'flex',
             flexDirection: 'column',
             gap: '1rem',
           }}
         >
-          <label style={{ fontSize: '0.95rem', fontWeight: 700, color: '#34d399', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <label style={{ fontSize: '0.95rem', fontWeight: 700, color: '#059669', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <Banknote size={18} />
             Montant donné par le client (FCFA)
           </label>
@@ -104,9 +104,9 @@ export default function ChangeCalculator() {
               width: '100%',
               padding: '0.9rem 1rem',
               borderRadius: '0.65rem',
-              border: '1px solid rgba(52, 211, 153, 0.4)',
-              background: 'rgba(15, 23, 42, 0.75)',
-              color: '#ffffff',
+              border: '1px solid rgba(16, 185, 129, 0.45)',
+              background: 'var(--bg-input)',
+              color: 'var(--text-main)',
               fontSize: '1.5rem',
               fontWeight: 800,
             }}
@@ -120,9 +120,9 @@ export default function ChangeCalculator() {
                 style={{
                   padding: '0.4rem 0.7rem',
                   borderRadius: '0.5rem',
-                  background: 'rgba(16, 185, 129, 0.14)',
+                  background: 'rgba(16, 185, 129, 0.12)',
                   border: '1px solid rgba(16, 185, 129, 0.3)',
-                  color: '#6ee7b7',
+                  color: '#047857',
                   fontSize: '0.82rem',
                 }}
               >
@@ -136,9 +136,9 @@ export default function ChangeCalculator() {
                 style={{
                   padding: '0.4rem 0.7rem',
                   borderRadius: '0.5rem',
-                  background: 'rgba(56, 189, 248, 0.16)',
-                  border: '1px solid rgba(56, 189, 248, 0.35)',
-                  color: '#7dd3fc',
+                  background: 'rgba(14, 165, 233, 0.12)',
+                  border: '1px solid rgba(14, 165, 233, 0.35)',
+                  color: '#0369a1',
                   fontSize: '0.82rem',
                 }}
               >
@@ -153,13 +153,13 @@ export default function ChangeCalculator() {
           className="glass-panel"
           style={{
             padding: '1.5rem',
-            borderTop: '4px solid #fb923c',
+            borderTop: '4px solid #f97316',
             display: 'flex',
             flexDirection: 'column',
             gap: '1rem',
           }}
         >
-          <label style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fb923c' }}>
+          <label style={{ fontSize: '0.95rem', fontWeight: 700, color: '#ea580c' }}>
             Total des achats (FCFA)
           </label>
           <input
@@ -172,9 +172,9 @@ export default function ChangeCalculator() {
               width: '100%',
               padding: '0.9rem 1rem',
               borderRadius: '0.65rem',
-              border: '1px solid rgba(249, 115, 22, 0.4)',
-              background: 'rgba(15, 23, 42, 0.75)',
-              color: '#ffffff',
+              border: '1px solid rgba(249, 115, 22, 0.45)',
+              background: 'var(--bg-input)',
+              color: 'var(--text-main)',
               fontSize: '1.5rem',
               fontWeight: 800,
             }}
@@ -188,9 +188,9 @@ export default function ChangeCalculator() {
                 style={{
                   padding: '0.4rem 0.7rem',
                   borderRadius: '0.5rem',
-                  background: 'rgba(249, 115, 22, 0.14)',
+                  background: 'rgba(249, 115, 22, 0.12)',
                   border: '1px solid rgba(249, 115, 22, 0.3)',
-                  color: '#fdba74',
+                  color: '#c2410c',
                   fontSize: '0.82rem',
                 }}
               >
@@ -207,20 +207,20 @@ export default function ChangeCalculator() {
         style={{
           padding: '1.75rem',
           background: !hasValues
-            ? 'rgba(30, 41, 59, 0.75)'
+            ? '#ffffff'
             : isEnough
-              ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(15, 23, 42, 0.88) 100%)'
-              : 'linear-gradient(135deg, rgba(239, 68, 68, 0.22) 0%, rgba(15, 23, 42, 0.88) 100%)',
+              ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, #ffffff 100%)'
+              : 'linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, #ffffff 100%)',
           border: !hasValues
             ? '1px solid var(--border-light)'
             : isEnough
-              ? '1px solid rgba(52, 211, 153, 0.45)'
-              : '1px solid rgba(248, 113, 113, 0.45)',
+              ? '1px solid rgba(16, 185, 129, 0.45)'
+              : '1px solid rgba(239, 68, 68, 0.45)',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', color: isEnough ? '#34d399' : '#fca5a5', fontWeight: 700 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', color: isEnough ? '#059669' : '#dc2626', fontWeight: 700 }}>
               {isEnough ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}
               <span>
                 {!hasValues
@@ -230,7 +230,7 @@ export default function ChangeCalculator() {
                     : 'Montant insuffisant — Il manque'}
               </span>
             </div>
-            <div style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
               {given.toLocaleString('fr-FR')} FCFA (donné) − {purchases.toLocaleString('fr-FR')} FCFA (achats)
             </div>
           </div>
@@ -239,7 +239,7 @@ export default function ChangeCalculator() {
             style={{
               fontSize: '2.5rem',
               fontWeight: 800,
-              color: !hasValues ? '#cbd5e1' : isEnough ? '#34d399' : '#f87171',
+              color: !hasValues ? 'var(--text-secondary)' : isEnough ? '#059669' : '#dc2626',
             }}
           >
             {Math.abs(difference).toLocaleString('fr-FR')} FCFA
@@ -247,8 +247,8 @@ export default function ChangeCalculator() {
         </div>
 
         {breakdown.length > 0 && (
-          <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid rgba(255, 255, 255, 0.1)' }}>
-            <p style={{ fontSize: '0.85rem', color: '#cbd5e1', marginBottom: '0.6rem', fontWeight: 600 }}>
+          <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--border-light)' }}>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.6rem', fontWeight: 600 }}>
               Détail des billets / pièces à rendre :
             </p>
             <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
@@ -258,9 +258,9 @@ export default function ChangeCalculator() {
                   style={{
                     padding: '0.35rem 0.75rem',
                     borderRadius: '9999px',
-                    background: 'rgba(16, 185, 129, 0.18)',
-                    border: '1px solid rgba(52, 211, 153, 0.35)',
-                    color: '#a7f3d0',
+                    background: 'rgba(16, 185, 129, 0.14)',
+                    border: '1px solid rgba(16, 185, 129, 0.35)',
+                    color: '#047857',
                     fontSize: '0.85rem',
                     fontWeight: 700,
                   }}

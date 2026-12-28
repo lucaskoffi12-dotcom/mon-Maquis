@@ -205,7 +205,7 @@ export default function UsersPage() {
                 style={{
                   display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                   padding: '1rem 1.25rem', borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.03)'
+                  border: '1px solid var(--border-light)', background: 'var(--bg-input)'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>

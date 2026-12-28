@@ -190,9 +190,9 @@ export default function Menu() {
                             <button
                               onClick={() => startInlineEdit(item)}
                               style={{
-                                background: 'rgba(59,130,246,0.16)',
-                                color: '#60a5fa',
-                                border: '1px solid rgba(59,130,246,0.35)',
+                                background: 'rgba(59,130,246,0.12)',
+                                color: '#2563eb',
+                                border: '1px solid rgba(59,130,246,0.3)',
                                 borderRadius: '0.5rem',
                                 padding: '0.4rem 0.65rem',
                                 cursor: 'pointer',
@@ -246,8 +246,8 @@ export default function Menu() {
                                 padding: '0.45rem 0.65rem',
                                 borderRadius: '0.5rem',
                                 border: '1px solid var(--primary)',
-                                background: 'rgba(15, 23, 42, 0.8)',
-                                color: '#fff',
+                                background: '#ffffff',
+                                color: 'var(--text-main)',
                                 fontWeight: 700,
                                 fontSize: '0.95rem',
                               }}
@@ -275,8 +275,8 @@ export default function Menu() {
                               type="button"
                               onClick={cancelInlineEdit}
                               style={{
-                                background: 'rgba(255,255,255,0.08)',
-                                color: 'var(--text-muted)',
+                                background: '#e2e8f0',
+                                color: 'var(--text-secondary)',
                                 borderRadius: '0.5rem',
                                 padding: '0.45rem',
                                 display: 'inline-flex',

@@ -142,7 +142,7 @@ export default function Inventory() {
             placeholder="Rechercher une boisson..."
             value={searchFilter}
             onChange={(e) => setSearchFilter(e.target.value)}
-            style={{ background: 'transparent', border: 'none', color: '#fff', outline: 'none', width: '100%' }}
+            style={{ background: 'transparent', border: 'none', color: 'var(--text-main)', outline: 'none', width: '100%' }}
           />
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -153,7 +153,8 @@ export default function Inventory() {
               className="btn"
               style={{
                 background: categoryFilter === cat ? 'var(--primary)' : 'var(--bg-surface-hover)',
-                color: '#fff',
+                color: categoryFilter === cat ? '#fff' : 'var(--text-main)',
+                border: '1px solid var(--border-light)',
                 fontSize: '0.8rem',
                 padding: '0.4rem 0.8rem'
               }}
@@ -179,11 +180,11 @@ export default function Inventory() {
           </thead>
           <tbody>
             {filteredInventory.map((item) => (
-              <tr key={item.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+              <tr key={item.id} style={{ borderBottom: '1px solid var(--border-light)' }}>
                 <td style={{ padding: '1rem 0.5rem', fontWeight: 600 }}>{item.name}</td>
                 <td style={{ padding: '1rem 0.5rem', color: 'var(--text-muted)' }}>{item.category}</td>
                 <td style={{ padding: '1rem 0.5rem' }}>
-                  <span style={{ fontWeight: 'bold', fontSize: '1.2rem', color: item.current <= item.min ? 'var(--warning)' : '#fff' }}>
+                  <span style={{ fontWeight: 'bold', fontSize: '1.2rem', color: item.current <= item.min ? 'var(--warning)' : 'var(--text-main)' }}>
                     {item.current}
                   </span>
                   <span style={{ color: 'var(--text-muted)', marginLeft: '0.35rem', fontSize: '0.9rem' }}>{item.unit}</span>
@@ -279,10 +280,10 @@ export default function Inventory() {
                     const found = inventory.find(i => i.id === Number(e.target.value));
                     if (found) setSelectedItemForRestock(found);
                   }}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', background: 'var(--bg-surface-hover)', color: '#fff' }}
+                  style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', background: 'var(--bg-input)', color: 'var(--text-main)' }}
                 >
                   {inventory.map(item => (
-                    <option key={item.id} value={item.id} style={{ background: '#1e293b' }}>
+                    <option key={item.id} value={item.id}>
                       {item.name} ({item.category}) — En stock actuel : {item.current} {item.unit}
                     </option>
                   ))}
@@ -300,7 +301,7 @@ export default function Inventory() {
                   placeholder="Ex: 24, 48, 120..."
                   value={restockQty}
                   onChange={(e) => setRestockQty(e.target.value)}
-                  style={{ width: '100%', padding: '0.85rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', background: 'var(--bg-surface-hover)', color: '#fff', fontSize: '1.1rem', fontWeight: 'bold' }}
+                  style={{ width: '100%', padding: '0.85rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', background: 'var(--bg-input)', color: 'var(--text-main)', fontSize: '1.1rem', fontWeight: 'bold' }}
                 />
               </div>
 
@@ -327,7 +328,7 @@ export default function Inventory() {
                 </div>
               </div>
 
-              <div style={{ background: 'rgba(255,255,255,0.05)', padding: '0.75rem', borderRadius: '0.5rem', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+              <div style={{ background: 'var(--bg-surface-hover)', padding: '0.75rem', borderRadius: '0.5rem', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
                 Nouveau stock après validation : <strong style={{ color: 'var(--secondary)' }}>{selectedItemForRestock.current + (Number(restockQty) || 0)} {selectedItemForRestock.unit}</strong>
               </div>
 
@@ -379,7 +380,7 @@ export default function Inventory() {
                   placeholder="Ex: Corona Extra 33cl, Vodka Smirnoff..."
                   value={newItemForm.name}
                   onChange={(e) => setNewItemForm(f => ({ ...f, name: e.target.value }))}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', background: 'var(--bg-surface-hover)', color: '#fff' }}
+                  style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', background: 'var(--bg-input)', color: 'var(--text-main)' }}
                 />
               </div>
 
@@ -389,15 +390,15 @@ export default function Inventory() {
                   <select
                     value={newItemForm.category}
                     onChange={(e) => setNewItemForm(f => ({ ...f, category: e.target.value }))}
-                    style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', background: 'var(--bg-surface-hover)', color: '#fff' }}
+                    style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', background: 'var(--bg-input)', color: 'var(--text-main)' }}
                   >
-                    <option value="Bières" style={{ background: '#1e293b' }}>Bières</option>
-                    <option value="Softs" style={{ background: '#1e293b' }}>Softs & Sucreries</option>
-                    <option value="Eaux" style={{ background: '#1e293b' }}>Eaux</option>
-                    <option value="Jus" style={{ background: '#1e293b' }}>Jus locaux</option>
-                    <option value="Vins" style={{ background: '#1e293b' }}>Vins</option>
-                    <option value="Liqueurs" style={{ background: '#1e293b' }}>Liqueurs & Spiritueux</option>
-                    <option value="Champagnes" style={{ background: '#1e293b' }}>Champagnes</option>
+                    <option value="Bières">Bières</option>
+                    <option value="Softs">Softs & Sucreries</option>
+                    <option value="Eaux">Eaux</option>
+                    <option value="Jus">Jus locaux</option>
+                    <option value="Vins">Vins</option>
+                    <option value="Liqueurs">Liqueurs & Spiritueux</option>
+                    <option value="Champagnes">Champagnes</option>
                   </select>
                 </div>
 
@@ -406,13 +407,13 @@ export default function Inventory() {
                   <select
                     value={newItemForm.unit}
                     onChange={(e) => setNewItemForm(f => ({ ...f, unit: e.target.value }))}
-                    style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', background: 'var(--bg-surface-hover)', color: '#fff' }}
+                    style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', background: 'var(--bg-input)', color: 'var(--text-main)' }}
                   >
-                    <option value="btl" style={{ background: '#1e293b' }}>Bouteille (btl)</option>
-                    <option value="can" style={{ background: '#1e293b' }}>Canette (can)</option>
-                    <option value="ctn" style={{ background: '#1e293b' }}>Carton / Casier</option>
-                    <option value="verre" style={{ background: '#1e293b' }}>Verre</option>
-                    <option value="L" style={{ background: '#1e293b' }}>Litre (L)</option>
+                    <option value="btl">Bouteille (btl)</option>
+                    <option value="can">Canette (can)</option>
+                    <option value="ctn">Carton / Casier</option>
+                    <option value="verre">Verre</option>
+                    <option value="L">Litre (L)</option>
                   </select>
                 </div>
               </div>
@@ -426,7 +427,7 @@ export default function Inventory() {
                     placeholder="Ex: 48"
                     value={newItemForm.current}
                     onChange={(e) => setNewItemForm(f => ({ ...f, current: e.target.value }))}
-                    style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', background: 'var(--bg-surface-hover)', color: '#fff' }}
+                    style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', background: 'var(--bg-input)', color: 'var(--text-main)' }}
                   />
                 </div>
 
@@ -438,7 +439,7 @@ export default function Inventory() {
                     placeholder="Ex: 12"
                     value={newItemForm.min}
                     onChange={(e) => setNewItemForm(f => ({ ...f, min: e.target.value }))}
-                    style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', background: 'var(--bg-surface-hover)', color: '#fff' }}
+                    style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', background: 'var(--bg-input)', color: 'var(--text-main)' }}
                   />
                 </div>
               </div>

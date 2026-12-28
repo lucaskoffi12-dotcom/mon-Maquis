@@ -67,7 +67,7 @@ export default function Orders() {
               </tr>
             ) : (
               filteredOrders.map((order) => (
-                <tr key={order.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                <tr key={order.id} style={{ borderBottom: '1px solid var(--border-light)' }}>
                   <td style={{ padding: '1rem 0', fontWeight: 600 }}>
                     {order.id}
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
@@ -86,7 +86,7 @@ export default function Orders() {
                   <td style={{ padding: '1rem 0' }}>
                     <span
                       style={{
-                        background: `rgba(255,255,255,0.08)`,
+                        background: 'var(--bg-surface-hover)',
                         color: getStatusColor(order.status),
                         padding: '0.3rem 0.75rem',
                         borderRadius: 'var(--radius-full)',
@@ -114,7 +114,7 @@ export default function Orders() {
                       )}
                       <button
                         className="btn"
-                        style={{ padding: '0.4rem 0.6rem', background: 'var(--bg-surface-hover)', border: '1px solid var(--border-light)', color: '#fff' }}
+                        style={{ padding: '0.4rem 0.6rem', background: 'var(--bg-surface-hover)', border: '1px solid var(--border-light)', color: 'var(--text-main)' }}
                         onClick={() => setSelectedReceipt(order)}
                         title="Réimprimer le reçu"
                       >

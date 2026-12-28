@@ -73,7 +73,7 @@ export default function Settings() {
               style={{
                 fontSize: '1.65rem',
                 fontWeight: 800,
-                background: 'linear-gradient(90deg, #ffffff 0%, #fed7aa 55%, #fb923c 100%)',
+                background: 'linear-gradient(90deg, #0f172a 0%, #c2410c 60%, #f97316 100%)',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
               }}
@@ -81,7 +81,7 @@ export default function Settings() {
               Mon Maquis — Nom & Logo
             </h2>
           </div>
-          <p style={{ color: '#cbd5e1', fontSize: '0.95rem' }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
             Personnalisez le nom et le logo affichés dans la barre latérale, la page de connexion et les reçus imprimés.
           </p>
         </div>
@@ -121,7 +121,7 @@ export default function Settings() {
         {/* Formulaire */}
         <form onSubmit={handleSubmit} className="glass-panel" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, color: '#e2e8f0' }}>
+            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, color: 'var(--text-main)' }}>
               Nom du Maquis
             </label>
             <input
@@ -133,9 +133,9 @@ export default function Settings() {
                 width: '100%',
                 padding: '0.8rem 1rem',
                 borderRadius: '0.55rem',
-                border: '1px solid rgba(249, 115, 22, 0.4)',
-                background: 'rgba(15, 23, 42, 0.75)',
-                color: '#fff',
+                border: '1px solid rgba(249, 115, 22, 0.45)',
+                background: 'var(--bg-input)',
+                color: 'var(--text-main)',
                 fontSize: '1.05rem',
                 fontWeight: 600,
               }}
@@ -143,7 +143,7 @@ export default function Settings() {
           </div>
 
           <div>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, color: '#e2e8f0' }}>
+            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, color: 'var(--text-main)' }}>
               Logo du Maquis
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
@@ -154,9 +154,9 @@ export default function Settings() {
                   gap: '0.5rem',
                   padding: '0.7rem 1rem',
                   borderRadius: '0.55rem',
-                  background: 'rgba(56, 189, 248, 0.16)',
-                  border: '1px solid rgba(56, 189, 248, 0.38)',
-                  color: '#7dd3fc',
+                  background: 'rgba(14, 165, 233, 0.12)',
+                  border: '1px solid rgba(14, 165, 233, 0.35)',
+                  color: '#0369a1',
                   cursor: 'pointer',
                   fontWeight: 700,
                   fontSize: '0.9rem',
@@ -182,9 +182,9 @@ export default function Settings() {
                     gap: '0.4rem',
                     padding: '0.7rem 0.9rem',
                     borderRadius: '0.55rem',
-                    background: 'rgba(239, 68, 68, 0.15)',
-                    border: '1px solid rgba(239, 68, 68, 0.35)',
-                    color: '#fca5a5',
+                    background: 'rgba(239, 68, 68, 0.12)',
+                    border: '1px solid rgba(239, 68, 68, 0.3)',
+                    color: '#dc2626',
                     fontSize: '0.85rem',
                   }}
                 >
@@ -210,8 +210,8 @@ export default function Settings() {
 
         {/* Aperçu en direct */}
         <div className="glass-panel" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          <h3 style={{ fontSize: '1.05rem', color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <ImageIcon size={18} color="#34d399" />
+          <h3 style={{ fontSize: '1.05rem', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <ImageIcon size={18} color="#059669" />
             Aperçu en direct
           </h3>
 
@@ -224,8 +224,8 @@ export default function Settings() {
               style={{
                 padding: '0.9rem 1rem',
                 borderRadius: '0.65rem',
-                background: 'rgba(15, 23, 42, 0.85)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: 'var(--bg-input)',
+                border: '1px solid var(--border-light)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.75rem',
