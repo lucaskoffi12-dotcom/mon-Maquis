@@ -1,8 +1,11 @@
 import React from 'react';
 import { Printer, X } from 'lucide-react';
+import { useAppContext } from '../context/AppContext';
 
 export default function ReceiptModal({ order, onClose }) {
+  const { maquisSettings } = useAppContext();
   if (!order) return null;
+  const maquisName = maquisSettings?.name || 'Maquis';
 
   const handlePrint = () => {
     window.print();
@@ -41,7 +44,14 @@ export default function ReceiptModal({ order, onClose }) {
         >
           {/* Header */}
           <div style={{ textAlign: 'center', borderBottom: '2px dashed #9ca3af', paddingBottom: '0.75rem', marginBottom: '0.75rem' }}>
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#111827', margin: 0, letterSpacing: '0.05em' }}>MAQUIS</h2>
+            {maquisSettings?.logo && (
+              <img
+                src={maquisSettings.logo}
+                alt={maquisName}
+                style={{ width: '54px', height: '54px', objectFit: 'contain', marginBottom: '0.35rem', borderRadius: '0.35rem' }}
+              />
+            )}
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#111827', margin: 0, letterSpacing: '0.05em' }}>{maquisName.toUpperCase()}</h2>
             <p style={{ fontSize: '0.8rem', color: '#6b7280', margin: '0.2rem 0' }}>Ticket de Caisse & Reçu</p>
             <p style={{ fontSize: '0.75rem', color: '#6b7280' }}>
               Date : {order.date || new Date().toLocaleDateString('fr-FR')} — Heure : {order.time}
@@ -95,7 +105,7 @@ export default function ReceiptModal({ order, onClose }) {
           <div style={{ fontSize: '0.8rem', color: '#6b7280', textAlign: 'center', borderTop: '1px dashed #d1d5db', paddingTop: '0.5rem' }}>
             <p>Règlement : Espèces / Mobile Money</p>
             <p style={{ marginTop: '0.5rem', fontWeight: 'bold' }}>*** MERCI DE VOTRE VISITE ! ***</p>
-            <p>À bientôt au Maquis !</p>
+            <p>À bientôt chez {maquisName} !</p>
           </div>
         </div>
 

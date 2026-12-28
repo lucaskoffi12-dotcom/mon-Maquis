@@ -4,7 +4,7 @@ import { Line } from 'react-chartjs-2';
 import 'chart.js/auto';
 
 export default function Dashboard() {
-  const { orders, inventory, resetOrders } = useAppContext();
+  const { orders, inventory, resetOrders, maquisSettings } = useAppContext();
 
   // Chiffres clés du maquis
   const totalRevenue = orders.reduce((sum, order) => sum + order.total, 0);
@@ -81,7 +81,7 @@ export default function Dashboard() {
                 WebkitTextFillColor: 'transparent',
               }}
             >
-              Tableau de Bord — Maquis
+              Tableau de Bord — {maquisSettings?.name || 'Maquis'}
             </h2>
             <span
               style={{

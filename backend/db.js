@@ -201,6 +201,17 @@ async function initDb() {
     role TEXT NOT NULL
   )`);
 
+  await run(`CREATE TABLE IF NOT EXISTS maquis_settings (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    logo TEXT
+  )`);
+
+  const settingsRow = await get('SELECT id FROM maquis_settings WHERE id = 1');
+  if (!settingsRow) {
+    await run('INSERT INTO maquis_settings (id, name, logo) VALUES (?, ?, ?)', [1, 'Maquis', '']);
+  }
+
   // Seed or migrate legacy inventory seed -> bar inventory
   const invCheck = await get(
     `SELECT

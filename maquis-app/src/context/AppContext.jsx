@@ -90,18 +90,34 @@ export const AppProvider = ({ children }) => {
   const [priceEditLog, setPriceEditLog] = useState(() => JSON.parse(localStorage.getItem('priceEditLog')) || []);
   const [counterResetLog, setCounterResetLog] = useState(() => JSON.parse(localStorage.getItem('counterResetLog')) || []);
 
-  // Sync menu, inventory, and orders from backend database on startup
+  // --- 4. MAQUIS SETTINGS (NOM & LOGO) ---
+  const [maquisSettings, setMaquisSettings] = useState(() => {
+    const saved = localStorage.getItem('maquisSettings');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        return { name: parsed.name || 'Maquis', logo: parsed.logo || '' };
+      } catch (e) { console.error(e); }
+    }
+    return { name: 'Maquis', logo: '' };
+  });
+
+  // Sync menu, inventory, orders, and settings from backend database on startup
   useEffect(() => {
     let cancelled = false;
     Promise.all([
       fetch('/api/menu').then(r => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/inventory').then(r => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/orders').then(r => (r.ok ? r.json() : null)).catch(() => null),
-    ]).then(([menuData, invData, ordersData]) => {
+      fetch('/api/settings').then(r => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([menuData, invData, ordersData, settingsData]) => {
       if (cancelled) return;
       if (Array.isArray(menuData) && menuData.length > 0) setMenuItems(menuData);
       if (Array.isArray(invData) && invData.length > 0) setInventory(invData);
       if (Array.isArray(ordersData)) setOrders(ordersData);
+      if (settingsData && settingsData.name) {
+        setMaquisSettings({ name: settingsData.name, logo: settingsData.logo || '' });
+      }
     });
     return () => { cancelled = true; };
   }, []);
@@ -126,6 +142,34 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem('counterResetLog', JSON.stringify(counterResetLog));
   }, [counterResetLog]);
+
+  useEffect(() => {
+    localStorage.setItem('maquisSettings', JSON.stringify(maquisSettings));
+    document.title = `${maquisSettings.name || 'Maquis'} — Gestion`;
+  }, [maquisSettings]);
+
+  const updateMaquisSettings = async ({ name, logo }) => {
+    const next = {
+      name: (name || '').trim() || 'Maquis',
+      logo: logo || '',
+    };
+    setMaquisSettings(next);
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(next),
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        setMaquisSettings({ name: saved.name || 'Maquis', logo: saved.logo || '' });
+      }
+      return true;
+    } catch (err) {
+      console.warn('Erreur sauvegarde paramètres maquis:', err);
+      return false;
+    }
+  };
 
   // --- ACTIONS ---
   
@@ -340,6 +384,8 @@ export const AppProvider = ({ children }) => {
     orders,
     priceEditLog,
     counterResetLog,
+    maquisSettings,
+    updateMaquisSettings,
     createOrder,
     updateOrderStatus,
     addMenuItem,

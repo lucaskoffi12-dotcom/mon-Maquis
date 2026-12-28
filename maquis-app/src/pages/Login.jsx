@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useAppContext } from '../context/AppContext';
 import { Lock } from 'lucide-react';
 
 export default function Login() {
@@ -8,6 +9,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const { login } = useAuth();
+  const { maquisSettings } = useAppContext();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -26,9 +28,17 @@ export default function Login() {
       <div className="glass-panel animate-fade-in" style={{ padding: '3rem', width: '100%', maxWidth: '400px', textAlign: 'center' }}>
         <div style={{ marginBottom: '2rem' }}>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
-            <Lock size={48} style={{ color: 'var(--primary-color)' }} />
+            {maquisSettings?.logo ? (
+              <img
+                src={maquisSettings.logo}
+                alt={maquisSettings.name || 'Maquis'}
+                style={{ width: '64px', height: '64px', borderRadius: '0.85rem', objectFit: 'cover', border: '2px solid rgba(249, 115, 22, 0.5)' }}
+              />
+            ) : (
+              <Lock size={48} style={{ color: 'var(--primary)' }} />
+            )}
           </div>
-          <h1 style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>Maquis App</h1>
+          <h1 style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>{maquisSettings?.name || 'Maquis'}</h1>
           <p style={{ color: 'var(--text-secondary)' }}>Connexion au système</p>
         </div>
 

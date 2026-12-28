@@ -1,9 +1,11 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, ShoppingCart, ListOrdered, Package, FileText, Beer, Users, Calculator } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, ListOrdered, Package, FileText, Beer, Users, Calculator, Store } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useAppContext } from '../context/AppContext';
 
 export default function Sidebar() {
   const { user, logout } = useAuth();
+  const { maquisSettings } = useAppContext();
 
   const navItems = [
     { name: 'Dashboard', path: '/', icon: LayoutDashboard, roles: ['admin'] },
@@ -14,6 +16,7 @@ export default function Sidebar() {
     { name: 'Carte Boissons', path: '/menu', icon: Beer, roles: ['admin'] },
     { name: 'Rapports Financiers', path: '/reports', icon: FileText, roles: ['admin'] },
     { name: 'Comptes & Accès', path: '/users', icon: Users, roles: ['admin'] },
+    { name: 'Mon Maquis', path: '/parametres', icon: Store, roles: ['admin'] },
   ];
 
   const filteredItems = navItems.filter(item => user && item.roles.includes(user.role));
@@ -21,7 +24,18 @@ export default function Sidebar() {
   return (
     <aside className="app-sidebar glass-panel">
       <div className="app-brand">
-        <span style={{ fontSize: '2rem' }}>🍻</span> Maquis
+        {maquisSettings?.logo ? (
+          <img
+            src={maquisSettings.logo}
+            alt={maquisSettings.name || 'Maquis'}
+            style={{ width: '38px', height: '38px', borderRadius: '0.5rem', objectFit: 'cover', flexShrink: 0 }}
+          />
+        ) : (
+          <span style={{ fontSize: '2rem' }}>🍻</span>
+        )}
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {maquisSettings?.name || 'Maquis'}
+        </span>
       </div>
       <nav className="app-nav">
         {filteredItems.map((item) => (

@@ -9,7 +9,7 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 
 // ==========================================
 // HEALTH CHECK (Render + UptimeRobot 24/7)
@@ -24,6 +24,34 @@ app.get('/api/health', async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ status: 'error', error: err.message });
+  }
+});
+
+// ==========================================
+// MAQUIS SETTINGS ROUTES (Nom & Logo)
+// ==========================================
+app.get('/api/settings', async (req, res) => {
+  try {
+    const row = await db.get('SELECT name, logo FROM maquis_settings WHERE id = 1');
+    res.json(row || { name: 'Maquis', logo: '' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/settings', async (req, res) => {
+  try {
+    const cleanName = req.body.name !== undefined ? String(req.body.name).trim() || 'Maquis' : 'Maquis';
+    const cleanLogo = req.body.logo !== undefined ? String(req.body.logo) : '';
+    const existing = await db.get('SELECT id FROM maquis_settings WHERE id = 1');
+    if (existing) {
+      await db.run('UPDATE maquis_settings SET name = ?, logo = ? WHERE id = 1', [cleanName, cleanLogo]);
+    } else {
+      await db.run('INSERT INTO maquis_settings (id, name, logo) VALUES (?, ?, ?)', [1, cleanName, cleanLogo]);
+    }
+    res.json({ name: cleanName, logo: cleanLogo });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 
