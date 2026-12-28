@@ -130,7 +130,7 @@ export const AppProvider = ({ children }) => {
   // --- ACTIONS ---
   
   // Create a new order from the POS (optimistic return + backend persistence)
-  const createOrder = (ticket, total, table = 'Comptoir') => {
+  const createOrder = (ticket, total, table = 'Comptoir', payment = {}) => {
     const orderTime = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     const orderDate = new Date().toLocaleDateString('fr-FR');
     const tempOrderNumber = `#${String(orders.length + 1).padStart(3, '0')}`;
@@ -142,6 +142,8 @@ export const AppProvider = ({ children }) => {
       items: ticket.map(t => `${t.qty}x ${t.name}`).join(', '),
       ticketDetails: ticket.map(t => ({ name: t.name, qty: t.qty, price: t.price })),
       total,
+      amountGiven: payment.amountGiven || null,
+      changeDue: payment.changeDue ?? null,
       status: 'En attente'
     };
 

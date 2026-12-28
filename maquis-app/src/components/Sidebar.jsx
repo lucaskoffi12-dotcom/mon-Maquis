@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, ShoppingCart, ListOrdered, Package, FileText, Beer, Users } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, ListOrdered, Package, FileText, Beer, Users, Calculator } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Sidebar() {
@@ -8,6 +8,7 @@ export default function Sidebar() {
   const navItems = [
     { name: 'Dashboard', path: '/', icon: LayoutDashboard, roles: ['admin'] },
     { name: 'Caisse (POS)', path: '/pos', icon: ShoppingCart, roles: ['admin', 'cashier', 'waiter'] },
+    { name: 'Calcul Monnaie', path: '/monnaie', icon: Calculator, roles: ['admin', 'cashier', 'waiter'] },
     { name: 'Historique Ventes', path: '/orders', icon: ListOrdered, roles: ['admin', 'cashier', 'waiter'] },
     { name: 'Stocks', path: '/inventory', icon: Package, roles: ['admin'] },
     { name: 'Carte Boissons', path: '/menu', icon: Beer, roles: ['admin'] },

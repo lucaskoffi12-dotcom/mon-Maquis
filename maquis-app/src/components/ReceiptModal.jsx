@@ -75,10 +75,22 @@ export default function ReceiptModal({ order, onClose }) {
           </div>
 
           {/* Totals */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '1.15rem', fontWeight: 'bold', marginBottom: '0.75rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '1.15rem', fontWeight: 'bold', marginBottom: order.amountGiven ? '0.35rem' : '0.75rem' }}>
             <span>TOTAL :</span>
             <span style={{ color: '#ea580c' }}>{order.total?.toLocaleString()} FCFA</span>
           </div>
+          {order.amountGiven > 0 && (
+            <div style={{ fontSize: '0.85rem', marginBottom: '0.75rem', color: '#374151', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>Montant donné :</span>
+                <span>{order.amountGiven.toLocaleString()} FCFA</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', color: '#059669' }}>
+                <span>Monnaie rendue :</span>
+                <span>{Math.max(0, order.changeDue ?? (order.amountGiven - order.total)).toLocaleString()} FCFA</span>
+              </div>
+            </div>
+          )}
 
           <div style={{ fontSize: '0.8rem', color: '#6b7280', textAlign: 'center', borderTop: '1px dashed #d1d5db', paddingTop: '0.5rem' }}>
             <p>Règlement : Espèces / Mobile Money</p>

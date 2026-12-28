@@ -8,6 +8,7 @@ import Login from './pages/Login';
 import Reports from './pages/Reports';
 import Menu from './pages/Menu';
 import UsersPage from './pages/Users';
+import ChangeCalculator from './pages/ChangeCalculator';
 import { AppProvider } from './context/AppContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import './App.css';
@@ -29,6 +30,7 @@ function App() {
             <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
               <Route index element={<ProtectedRoute allowedRoles={['admin']}><Dashboard /></ProtectedRoute>} />
               <Route path="pos" element={<POS />} />
+              <Route path="monnaie" element={<ChangeCalculator />} />
               <Route path="orders" element={<Orders />} />
               <Route path="inventory" element={<ProtectedRoute allowedRoles={['admin']}><Inventory /></ProtectedRoute>} />
               <Route path="menu" element={<ProtectedRoute allowedRoles={['admin']}><Menu /></ProtectedRoute>} />

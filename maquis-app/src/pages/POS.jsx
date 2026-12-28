@@ -9,6 +9,7 @@ export default function POS() {
   const [ticket, setTicket] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('Tous');
   const [selectedTable, setSelectedTable] = useState('Comptoir');
+  const [amountGiven, setAmountGiven] = useState('');
   const [receiptOrder, setReceiptOrder] = useState(null);
   const navigate = useNavigate();
 
@@ -32,11 +33,18 @@ export default function POS() {
   };
 
   const total = ticket.reduce((sum, item) => sum + (item.price * item.qty), 0);
+  const numericGiven = Number(amountGiven) || 0;
+  const hasGiven = amountGiven !== '';
+  const changeDue = numericGiven - total;
 
   const handleValidate = (showReceiptModal = false, autoPrint = false) => {
     if (ticket.length > 0) {
-      const newOrder = createOrder(ticket, total, selectedTable);
+      const payment = hasGiven
+        ? { amountGiven: numericGiven, changeDue: Math.max(0, changeDue) }
+        : {};
+      const newOrder = createOrder(ticket, total, selectedTable, payment);
       setTicket([]); // Clear ticket
+      setAmountGiven('');
       if (showReceiptModal) {
         setReceiptOrder(newOrder);
         if (autoPrint) {
@@ -83,7 +91,7 @@ export default function POS() {
       </div>
 
       {/* Ticket Area */}
-      <div className="glass-panel" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column' }}>
+      <div className="glass-panel" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.75rem' }}>
           <h3 style={{ margin: 0 }}>Ticket en cours</h3>
           <select
@@ -123,9 +131,53 @@ export default function POS() {
         </div>
 
         <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--border-light)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.25rem', fontWeight: 'bold', marginBottom: '1rem' }}>
-            <span>Total:</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.25rem', fontWeight: 'bold', marginBottom: '0.75rem' }}>
+            <span>Total achats :</span>
             <span style={{ color: 'var(--primary)' }}>{total.toLocaleString()} FCFA</span>
+          </div>
+
+          {/* Calculateur de monnaie intégré */}
+          <div style={{ marginBottom: '0.9rem', padding: '0.75rem', borderRadius: '0.6rem', background: 'rgba(15, 23, 42, 0.55)', border: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+              <label style={{ fontSize: '0.8rem', color: '#cbd5e1', fontWeight: 600 }}>Montant donné :</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={amountGiven}
+                onChange={(e) => setAmountGiven(e.target.value.replace(/[^\d]/g, ''))}
+                placeholder="Ex: 5000"
+                style={{ width: '130px', padding: '0.35rem 0.6rem', borderRadius: '0.4rem', border: '1px solid rgba(52, 211, 153, 0.4)', background: 'rgba(15, 23, 42, 0.85)', color: '#fff', textAlign: 'right', fontWeight: 700, fontSize: '0.95rem' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+              {[1000, 2000, 5000, 10000].map(bill => (
+                <button
+                  key={bill}
+                  type="button"
+                  onClick={() => setAmountGiven(String(bill))}
+                  style={{ flex: 1, padding: '0.25rem 0.4rem', borderRadius: '0.35rem', background: 'rgba(255,255,255,0.07)', color: '#e2e8f0', fontSize: '0.72rem', border: '1px solid rgba(255,255,255,0.1)' }}
+                >
+                  {bill.toLocaleString('fr-FR')}
+                </button>
+              ))}
+              {total > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setAmountGiven(String(total))}
+                  style={{ padding: '0.25rem 0.5rem', borderRadius: '0.35rem', background: 'rgba(56, 189, 248, 0.16)', color: '#7dd3fc', fontSize: '0.72rem', border: '1px solid rgba(56, 189, 248, 0.3)' }}
+                >
+                  Exact
+                </button>
+              )}
+            </div>
+
+            {hasGiven && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '0.35rem', borderTop: '1px dashed rgba(255,255,255,0.12)', fontWeight: 700, fontSize: '0.95rem', color: changeDue >= 0 ? '#34d399' : '#f87171' }}>
+                <span>{changeDue >= 0 ? 'Monnaie à rendre :' : 'Il manque :'}</span>
+                <span>{Math.abs(changeDue).toLocaleString('fr-FR')} FCFA</span>
+              </div>
+            )}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <button 
