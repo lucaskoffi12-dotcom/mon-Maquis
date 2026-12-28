@@ -7,16 +7,22 @@
   overflow: hidden;
 }
 
-/* Temporary Sidebar for layout scaffolding */
-.app-sidebar {
+/* Sidebar Navigation (Black Menu) */
+.app-sidebar,
+.app-sidebar.glass-panel,
+.app-sidebar.glass-panel:hover {
   width: 260px;
   height: 100%;
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 2rem;
-  border-right: 1px solid var(--border-light);
+  background: #090d16;
+  color: #f8fafc;
+  border: none;
+  border-right: 1px solid #1e293b;
   border-radius: 0; /* Override glass-panel radius */
+  overflow-y: auto;
 }
 
 .app-brand {
@@ -37,19 +43,20 @@
 .nav-item {
   padding: 0.75rem 1rem;
   border-radius: var(--radius-md);
-  color: var(--text-muted);
+  color: #cbd5e1;
   font-weight: 700;
   transition: all var(--transition-fast);
   cursor: pointer;
 }
 
-.nav-item:hover, .nav-item.active {
-  background: rgba(249, 115, 22, 0.08);
-  color: var(--text-main);
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
 }
 
 .nav-item.active {
-  color: var(--primary);
+  background: rgba(249, 115, 22, 0.16);
+  color: #fb923c;
   border-left: 3px solid var(--primary);
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
