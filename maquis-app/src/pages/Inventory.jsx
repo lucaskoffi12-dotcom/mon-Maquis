@@ -135,7 +135,7 @@ export default function Inventory() {
 
       {/* Search & Category Filter */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', background: 'var(--bg-surface-hover)', borderRadius: 'var(--radius-md)', padding: '0.5rem 1rem', width: '300px', border: '1px solid var(--border-light)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', background: 'var(--bg-surface-hover)', borderRadius: 'var(--radius-md)', padding: '0.5rem 1rem', width: '100%', maxWidth: '320px', border: '1px solid var(--border-light)' }}>
           <Search size={18} style={{ color: 'var(--text-muted)', marginRight: '0.5rem' }} />
           <input
             type="text"

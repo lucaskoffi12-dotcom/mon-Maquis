@@ -59,9 +59,9 @@ export default function POS() {
     : menuItems.filter(item => item.category === selectedCategory);
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1.5rem', height: 'calc(100vh - 120px)' }}>
+    <div className="pos-layout">
       {/* Menu Area */}
-      <div className="glass-panel" style={{ padding: '1.5rem', overflowY: 'auto' }}>
+      <div className="glass-panel pos-menu-panel" style={{ padding: '1.5rem', overflowY: 'auto' }}>
         <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
           {['Tous', ...Array.from(new Set(menuItems.map(m => m.category)))].map(cat => (
             <button 
@@ -79,7 +79,7 @@ export default function POS() {
           ))}
         </div>
         
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '1rem' }}>
+        <div className="pos-menu-grid">
           {filteredItems.map(item => (
             <div 
               key={item.id} 
