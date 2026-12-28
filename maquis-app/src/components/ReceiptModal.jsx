@@ -60,6 +60,11 @@ export default function ReceiptModal({ order, onClose }) {
               <span>Ticket : {order.id}</span>
               <span>Table : {order.table || 'Comptoir'}</span>
             </div>
+            {order.soldBy && (
+              <p style={{ fontSize: '0.75rem', color: '#374151', marginTop: '0.25rem', fontWeight: 'bold' }}>
+                Vendeur : {order.soldBy}
+              </p>
+            )}
           </div>
 
           {/* Items Table */}

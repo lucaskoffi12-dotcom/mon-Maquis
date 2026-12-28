@@ -350,6 +350,9 @@ function formatOrderRow(r) {
     items: r.items,
     ticketDetails,
     total: r.total,
+    amountGiven: r.amount_given ?? null,
+    changeDue: r.change_due ?? null,
+    soldBy: r.sold_by || 'Inconnu',
     status: r.status,
   };
 }
@@ -365,17 +368,39 @@ app.get('/api/orders', async (req, res) => {
 
 app.post('/api/orders', async (req, res) => {
   try {
-    const { ticket = [], total = 0, table = 'Comptoir', time, date } = req.body;
+    const {
+      ticket = [],
+      total = 0,
+      table = 'Comptoir',
+      time,
+      date,
+      soldBy = 'Inconnu',
+      amountGiven = null,
+      changeDue = null,
+    } = req.body;
     const countRow = await db.get('SELECT COUNT(*) AS count FROM orders');
     const orderNumber = `#${String(Number(countRow?.count || 0) + 1).padStart(3, '0')}`;
     const orderTime = time || new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     const orderDate = date || new Date().toLocaleDateString('fr-FR');
     const itemsString = ticket.map((t) => `${t.qty}x ${t.name}`).join(', ');
     const ticketDetails = ticket.map((t) => ({ name: t.name, qty: t.qty, price: t.price }));
+    const cleanSeller = String(soldBy || 'Inconnu').trim() || 'Inconnu';
 
     const dbId = await db.insertAndGetId(
-      'INSERT INTO orders (order_number, time, order_date, table_name, items, ticket_details, total, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [orderNumber, orderTime, orderDate, table, itemsString, JSON.stringify(ticketDetails), Number(total) || 0, 'En attente']
+      'INSERT INTO orders (order_number, time, order_date, table_name, items, ticket_details, total, amount_given, change_due, sold_by, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        orderNumber,
+        orderTime,
+        orderDate,
+        table,
+        itemsString,
+        JSON.stringify(ticketDetails),
+        Number(total) || 0,
+        amountGiven !== null && amountGiven !== undefined ? Number(amountGiven) : null,
+        changeDue !== null && changeDue !== undefined ? Number(changeDue) : null,
+        cleanSeller,
+        'En attente',
+      ]
     );
 
     for (const item of ticket) {

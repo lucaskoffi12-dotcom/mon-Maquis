@@ -324,6 +324,20 @@ export default function Dashboard() {
                     <span style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--text-main)' }}>
                       {order.id}
                     </span>
+                    {order.soldBy && (
+                      <span
+                        style={{
+                          fontSize: '0.72rem',
+                          fontWeight: 600,
+                          color: '#059669',
+                          background: 'rgba(16, 185, 129, 0.12)',
+                          padding: '0.1rem 0.45rem',
+                          borderRadius: '6px',
+                        }}
+                      >
+                        par {order.soldBy}
+                      </span>
+                    )}
                   </div>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {order.items}

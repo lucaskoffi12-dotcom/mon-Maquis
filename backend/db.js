@@ -92,8 +92,11 @@ async function insertAndGetId(sql, params = []) {
   return res.lastID;
 }
 
-async function ensureColumnSqlite(table, column, definition) {
-  if (isPostgres) return;
+async function ensureColumn(table, column, definition) {
+  if (isPostgres) {
+    await run(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${column} ${definition}`);
+    return;
+  }
   try {
     await run(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
   } catch (err) {
@@ -188,11 +191,17 @@ async function initDb() {
     items TEXT NOT NULL,
     ticket_details TEXT,
     total INTEGER NOT NULL,
+    amount_given INTEGER,
+    change_due INTEGER,
+    sold_by TEXT,
     status TEXT NOT NULL
   )`);
 
-  await ensureColumnSqlite('orders', 'order_date', 'TEXT');
-  await ensureColumnSqlite('orders', 'ticket_details', 'TEXT');
+  await ensureColumn('orders', 'order_date', 'TEXT');
+  await ensureColumn('orders', 'ticket_details', 'TEXT');
+  await ensureColumn('orders', 'amount_given', 'INTEGER');
+  await ensureColumn('orders', 'change_due', 'INTEGER');
+  await ensureColumn('orders', 'sold_by', 'TEXT');
 
   await run(`CREATE TABLE IF NOT EXISTS users (
     id ${idType},

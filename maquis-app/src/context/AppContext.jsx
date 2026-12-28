@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
+import { useAuth } from './AuthContext';
 
 const AppContext = createContext();
 
 export const useAppContext = () => useContext(AppContext);
 
 export const AppProvider = ({ children }) => {
+  const { user } = useAuth();
   const nextId = useRef(100);
   // --- 1. MENU ITEMS ---
   // --- 1. CARTE DES BOISSONS & BAR ---
@@ -178,6 +180,9 @@ export const AppProvider = ({ children }) => {
     const orderTime = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     const orderDate = new Date().toLocaleDateString('fr-FR');
     const tempOrderNumber = `#${String(orders.length + 1).padStart(3, '0')}`;
+    const soldBy = user?.username || user?.name || 'Inconnu';
+    const amountGiven = payment.amountGiven || null;
+    const changeDue = payment.changeDue ?? null;
     const newOrder = {
       id: tempOrderNumber,
       time: orderTime,
@@ -186,8 +191,9 @@ export const AppProvider = ({ children }) => {
       items: ticket.map(t => `${t.qty}x ${t.name}`).join(', '),
       ticketDetails: ticket.map(t => ({ name: t.name, qty: t.qty, price: t.price })),
       total,
-      amountGiven: payment.amountGiven || null,
-      changeDue: payment.changeDue ?? null,
+      amountGiven,
+      changeDue,
+      soldBy,
       status: 'En attente'
     };
 
@@ -204,7 +210,16 @@ export const AppProvider = ({ children }) => {
     fetch('/api/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ticket, total, table, time: orderTime, date: orderDate }),
+      body: JSON.stringify({
+        ticket,
+        total,
+        table,
+        time: orderTime,
+        date: orderDate,
+        soldBy,
+        amountGiven,
+        changeDue,
+      }),
     })
       .then(res => (res.ok ? res.json() : null))
       .then(savedOrder => {
