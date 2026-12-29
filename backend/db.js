@@ -194,6 +194,8 @@ async function initDb() {
     amount_given INTEGER,
     change_due INTEGER,
     sold_by TEXT,
+    is_closed INTEGER DEFAULT 0,
+    closed_at TEXT,
     status TEXT NOT NULL
   )`);
 
@@ -202,6 +204,8 @@ async function initDb() {
   await ensureColumn('orders', 'amount_given', 'INTEGER');
   await ensureColumn('orders', 'change_due', 'INTEGER');
   await ensureColumn('orders', 'sold_by', 'TEXT');
+  await ensureColumn('orders', 'is_closed', 'INTEGER DEFAULT 0');
+  await ensureColumn('orders', 'closed_at', 'TEXT');
 
   await run(`CREATE TABLE IF NOT EXISTS users (
     id ${idType},

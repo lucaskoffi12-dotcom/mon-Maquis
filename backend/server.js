@@ -353,11 +353,22 @@ function formatOrderRow(r) {
     amountGiven: r.amount_given ?? null,
     changeDue: r.change_due ?? null,
     soldBy: r.sold_by || 'Inconnu',
+    isClosed: Boolean(r.is_closed),
+    closedAt: r.closed_at || '',
     status: r.status,
   };
 }
 
 app.get('/api/orders', async (req, res) => {
+  try {
+    const rows = await db.all('SELECT * FROM orders WHERE is_closed = 0 OR is_closed IS NULL ORDER BY id DESC');
+    res.json(rows.map(formatOrderRow));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/orders/history', async (req, res) => {
   try {
     const rows = await db.all('SELECT * FROM orders ORDER BY id DESC');
     res.json(rows.map(formatOrderRow));
@@ -387,7 +398,7 @@ app.post('/api/orders', async (req, res) => {
     const cleanSeller = String(soldBy || 'Inconnu').trim() || 'Inconnu';
 
     const dbId = await db.insertAndGetId(
-      'INSERT INTO orders (order_number, time, order_date, table_name, items, ticket_details, total, amount_given, change_due, sold_by, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO orders (order_number, time, order_date, table_name, items, ticket_details, total, amount_given, change_due, sold_by, is_closed, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
         orderNumber,
         orderTime,
@@ -399,6 +410,7 @@ app.post('/api/orders', async (req, res) => {
         amountGiven !== null && amountGiven !== undefined ? Number(amountGiven) : null,
         changeDue !== null && changeDue !== undefined ? Number(changeDue) : null,
         cleanSeller,
+        0,
         'En attente',
       ]
     );
@@ -424,24 +436,31 @@ app.put('/api/orders/:id', async (req, res) => {
   try {
     const orderParam = decodeURIComponent(req.params.id);
     const { status } = req.body;
-    const result = await db.run(
-      'UPDATE orders SET status = ? WHERE order_number = ?',
-      [status, orderParam]
-    );
+    const isNumericId = /^\d+$/.test(orderParam);
+    const result = isNumericId
+      ? await db.run('UPDATE orders SET status = ? WHERE id = ?', [status, Number(orderParam)])
+      : await db.run('UPDATE orders SET status = ? WHERE order_number = ?', [status, orderParam]);
     res.json({ message: 'Order updated', changes: result.changes });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-app.delete('/api/orders', async (req, res) => {
+async function archiveActiveOrders(req, res) {
   try {
-    await db.run('DELETE FROM orders');
-    res.json({ message: 'Orders cleared' });
+    const closedAt = new Date().toLocaleString('fr-FR');
+    const result = await db.run(
+      'UPDATE orders SET is_closed = 1, closed_at = ? WHERE is_closed = 0 OR is_closed IS NULL',
+      [closedAt]
+    );
+    res.json({ message: 'Service closed and sales archived in history', archived: result.changes, closedAt });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
-});
+}
+
+app.post('/api/orders/close', archiveActiveOrders);
+app.delete('/api/orders', archiveActiveOrders);
 
 // ==========================================
 // PRODUCTION FRONTEND SERVING (maquis-app/dist)

@@ -79,11 +79,23 @@ export const AppProvider = ({ children }) => {
     ];
   });
 
-  // --- 3. ORDERS (COMMANDES & SORTIES) ---
+  // --- 3. ORDERS (SERVICE ACTIF) & HISTORIQUE COMPLET ---
   const [orders, setOrders] = useState(() => {
     const saved = localStorage.getItem('orders');
     if (saved) {
       try { return JSON.parse(saved); } catch (e) { console.error(e); }
+    }
+    return [];
+  });
+
+  const [salesHistory, setSalesHistory] = useState(() => {
+    const saved = localStorage.getItem('salesHistory');
+    if (saved) {
+      try { return JSON.parse(saved); } catch (e) { console.error(e); }
+    }
+    const fallbackOrders = localStorage.getItem('orders');
+    if (fallbackOrders) {
+      try { return JSON.parse(fallbackOrders); } catch (e) { console.error(e); }
     }
     return [];
   });
@@ -104,19 +116,21 @@ export const AppProvider = ({ children }) => {
     return { name: 'Maquis', logo: '' };
   });
 
-  // Sync menu, inventory, orders, and settings from backend database on startup
+  // Sync menu, inventory, orders, history, and settings from backend database on startup
   useEffect(() => {
     let cancelled = false;
     Promise.all([
       fetch('/api/menu').then(r => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/inventory').then(r => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/orders').then(r => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/api/orders/history').then(r => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/settings').then(r => (r.ok ? r.json() : null)).catch(() => null),
-    ]).then(([menuData, invData, ordersData, settingsData]) => {
+    ]).then(([menuData, invData, ordersData, historyData, settingsData]) => {
       if (cancelled) return;
       if (Array.isArray(menuData) && menuData.length > 0) setMenuItems(menuData);
       if (Array.isArray(invData) && invData.length > 0) setInventory(invData);
       if (Array.isArray(ordersData)) setOrders(ordersData);
+      if (Array.isArray(historyData)) setSalesHistory(historyData);
       if (settingsData && settingsData.name) {
         setMaquisSettings({ name: settingsData.name, logo: settingsData.logo || '' });
       }
@@ -136,6 +150,10 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem('orders', JSON.stringify(orders));
   }, [orders]);
+
+  useEffect(() => {
+    localStorage.setItem('salesHistory', JSON.stringify(salesHistory));
+  }, [salesHistory]);
 
   useEffect(() => {
     localStorage.setItem('priceEditLog', JSON.stringify(priceEditLog));
@@ -179,7 +197,7 @@ export const AppProvider = ({ children }) => {
   const createOrder = (ticket, total, table = 'Comptoir', payment = {}) => {
     const orderTime = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     const orderDate = new Date().toLocaleDateString('fr-FR');
-    const tempOrderNumber = `#${String(orders.length + 1).padStart(3, '0')}`;
+    const tempOrderNumber = `#${String(Math.max(salesHistory.length, orders.length) + 1).padStart(3, '0')}`;
     const soldBy = user?.username || user?.name || 'Inconnu';
     const amountGiven = payment.amountGiven || null;
     const changeDue = payment.changeDue ?? null;
@@ -194,10 +212,13 @@ export const AppProvider = ({ children }) => {
       amountGiven,
       changeDue,
       soldBy,
+      isClosed: false,
+      closedAt: '',
       status: 'En attente'
     };
 
     setOrders(prev => [newOrder, ...prev]);
+    setSalesHistory(prev => [newOrder, ...prev]);
 
     // Deduct from inventory optimistically
     setInventory(prev =>
@@ -225,6 +246,7 @@ export const AppProvider = ({ children }) => {
       .then(savedOrder => {
         if (savedOrder) {
           setOrders(prev => prev.map(o => (o === newOrder ? savedOrder : o)));
+          setSalesHistory(prev => prev.map(o => (o === newOrder ? savedOrder : o)));
         }
       })
       .catch(err => console.warn('Erreur lors de l\'enregistrement de la commande:', err));
@@ -233,10 +255,13 @@ export const AppProvider = ({ children }) => {
   };
 
   // Change order status
-  const updateOrderStatus = async (orderId, newStatus) => {
-    setOrders(prev => prev.map(o => (o.id === orderId ? { ...o, status: newStatus } : o)));
+  const updateOrderStatus = async (orderId, newStatus, dbId = null) => {
+    const matchesOrder = (o) => (dbId ? o.dbId === dbId : o.id === orderId);
+    setOrders(prev => prev.map(o => (matchesOrder(o) ? { ...o, status: newStatus } : o)));
+    setSalesHistory(prev => prev.map(o => (matchesOrder(o) ? { ...o, status: newStatus } : o)));
     try {
-      await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+      const targetId = dbId ? String(dbId) : encodeURIComponent(orderId);
+      await fetch(`/api/orders/${targetId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),
@@ -305,11 +330,14 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  // Reset all orders / turnover to zero
+  // Close current shift (reset active counters to 0 while keeping every sale in salesHistory)
   const resetOrders = async () => {
+    const closedAt = new Date().toLocaleString('fr-FR');
+    setCounterResetLog(prev => [...prev, { timestamp: Date.now(), count: orders.length }]);
     setOrders([]);
+    setSalesHistory(prev => prev.map(o => (o.isClosed ? o : { ...o, isClosed: true, closedAt })));
     try {
-      await fetch('/api/orders', { method: 'DELETE' });
+      await fetch('/api/orders/close', { method: 'POST' });
     } catch (err) {
       console.warn('Erreur lors de la clôture des commandes:', err);
     }
@@ -397,6 +425,7 @@ export const AppProvider = ({ children }) => {
     menuItems,
     inventory,
     orders,
+    salesHistory,
     priceEditLog,
     counterResetLog,
     maquisSettings,

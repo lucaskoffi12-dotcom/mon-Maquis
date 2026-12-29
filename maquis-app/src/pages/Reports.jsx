@@ -3,11 +3,11 @@ import { BarChart3, TrendingUp, TrendingDown, Calendar, RotateCcw } from 'lucide
 import { useAppContext } from '../context/AppContext';
 
 export default function Reports() {
-  const { orders, resetOrders } = useAppContext();
+  const { orders, salesHistory, resetOrders } = useAppContext();
 
-  // Basic calculation for prototype
-  const totalRevenue = orders.filter(o => o.status !== 'Annulé').reduce((acc, curr) => acc + curr.total, 0);
-  const totalOrders = orders.length;
+  const totalRevenue = salesHistory.filter(o => o.status !== 'Annulé').reduce((acc, curr) => acc + (curr.total || 0), 0);
+  const currentServiceRevenue = orders.filter(o => o.status !== 'Annulé').reduce((acc, curr) => acc + (curr.total || 0), 0);
+  const totalOrders = salesHistory.length;
 
   return (
     <div className="animate-fade-in" style={{ padding: '1rem' }}>
@@ -39,24 +39,28 @@ export default function Reports() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
         <div className="glass-panel" style={{ padding: '1.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
-            <h3 style={{ color: 'var(--text-secondary)' }}>Chiffre d'Affaires</h3>
+            <h3 style={{ color: 'var(--text-secondary)' }}>Chiffre d'Affaires Total (Historique)</h3>
             <div style={{ padding: '0.5rem', background: '#ecfdf5', color: '#10b981', borderRadius: '0.5rem' }}>
               <TrendingUp size={20} />
             </div>
           </div>
-          <p style={{ fontSize: '2rem', fontWeight: 'bold' }}>{totalRevenue.toLocaleString()} FCFA</p>
-          <p style={{ fontSize: '0.9rem', color: '#10b981', marginTop: '0.5rem' }}>+12% par rapport à hier</p>
+          <p style={{ fontSize: '2rem', fontWeight: 'bold' }}>{totalRevenue.toLocaleString('fr-FR')} FCFA</p>
+          <p style={{ fontSize: '0.9rem', color: '#10b981', marginTop: '0.5rem' }}>
+            Service en cours : {currentServiceRevenue.toLocaleString('fr-FR')} FCFA
+          </p>
         </div>
 
         <div className="glass-panel" style={{ padding: '1.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
-            <h3 style={{ color: 'var(--text-secondary)' }}>Commandes Totales</h3>
+            <h3 style={{ color: 'var(--text-secondary)' }}>Ventes Totales (Historique)</h3>
             <div style={{ padding: '0.5rem', background: '#eff6ff', color: '#3b82f6', borderRadius: '0.5rem' }}>
               <BarChart3 size={20} />
             </div>
           </div>
           <p style={{ fontSize: '2rem', fontWeight: 'bold' }}>{totalOrders}</p>
-          <p style={{ fontSize: '0.9rem', color: '#3b82f6', marginTop: '0.5rem' }}>Aujourd'hui</p>
+          <p style={{ fontSize: '0.9rem', color: '#3b82f6', marginTop: '0.5rem' }}>
+            Service en cours : {orders.length} ticket(s)
+          </p>
         </div>
       </div>
 
